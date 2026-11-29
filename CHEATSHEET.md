@@ -87,7 +87,10 @@ docker network connect docker-curso CONTENEDOR
 docker images                                  # listar imágenes
 docker pull ubuntu:18.04                       # descargar
 docker build -t mi-imagen .                    # construir (¡el punto!)
-docker build -t mi-imagen:1.0 .                # con versión
+docker build -t mi-imagen:v4 .                 # con versión (etiqueta)
+docker build -t mi-imagen:v4 --build-arg="TEXT_EDITOR=vim" .   # dar valor a un ARG
+docker build -t mi-imagen:v4 -t mi-imagen:latest .             # dos etiquetas a la vez
+docker tag mi-imagen:v4 mi-imagen:latest       # poner otra etiqueta a una imagen existente
 docker history mi-imagen                       # ver capas
 docker rmi mi-imagen                           # borrar imagen
 ```
@@ -95,9 +98,14 @@ docker rmi mi-imagen                           # borrar imagen
 ```dockerfile
 # imagen base (siempre primero)
 FROM ubuntu:18.04
-# se ejecuta al construir; lo que cambia poco va antes
+# ENV: se queda en la imagen y en el contenedor (cambiar con docker run -e)
+ENV DEBIAN_FRONTEND=noninteractive
+ENV VERSION=1.0.0
+# ARG: solo durante el build (cambiar con docker build --build-arg)
+ARG TEXT_EDITOR=nano
+# se ejecuta al construir; lo que cambia poco va antes; variables con $
 RUN apt-get update && apt-get install -y \
-    python3 curl nano
+    python3 curl $TEXT_EDITOR
 # copia el contexto (mi carpeta) a /app de la imagen
 COPY . /app
 # "cd" permanente: el contenedor arranca en /app
@@ -112,6 +120,8 @@ docker run --rm -v "$(pwd)":/app mi-imagen python3 main.py   # usar mis archivos
 | Dockerfile | Para qué |
 |------------|----------|
 | `FROM` | Imagen base |
+| `ENV NOMBRE=valor` | Variable en build **y** contenedor |
+| `ARG NOMBRE=valor` | Variable **solo** en build (no para contraseñas: sale en `docker history`) |
 | `RUN` | Comando al construir |
 | `COPY origen destino` | PC → imagen (foto en el build) |
 | `WORKDIR /ruta` | Carpeta de trabajo / de arranque |
@@ -132,5 +142,8 @@ docker run --rm -v "$(pwd)":/app mi-imagen python3 main.py   # usar mis archivos
 | `docker build` pide un argumento | Falta el `.` final | `docker build -t nombre .` |
 | Cambié `main.py` pero el contenedor ejecuta la versión vieja | `COPY` hizo la foto en el build anterior | Reconstruye con `docker build` (o monta `-v "$(pwd)":/app`) |
 | `COPY failed: ... not found` | El archivo no está dentro del contexto (o está en `.dockerignore`) | Ponlo dentro de la carpeta del build |
+| Construí la `v4` pero `docker run mi-imagen` usa la versión vieja | Sin etiqueta se usa `:latest`, que **no** se actualiza sola | `docker run mi-imagen:v4` o `docker tag mi-imagen:v4 mi-imagen:latest` |
+| Variable del `ARG` vacía dentro del contenedor | `ARG` solo existe durante el build | Usa `ENV` si la necesitas al ejecutar |
+| El build se queda colgado preguntando la zona horaria, el país, etc. | Un paquete de apt pide datos | `ENV` o `ARG DEBIAN_FRONTEND=noninteractive` |
 | `python3: can't open file 'main.py'` | No estás en la carpeta correcta | Usa `WORKDIR /app` o la ruta completa `/app/main.py` |
 | `docker: unknown command` | Errores típicos: `docker ls`, `docker volumen`, `-IT` | `docker ps`, `docker volume`, `-it` |

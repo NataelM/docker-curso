@@ -16,7 +16,7 @@ Si llevas mucho tiempo sin tocar Docker, empieza por la sección [¿Vuelves desp
 | 05 | [Variables de entorno](docs/05-variables-de-entorno.md) | `-e`, ejemplo con MySQL |
 | 06 | [Volúmenes](docs/06-volumenes.md) | Persistir y compartir datos, `docker volume`, bind mounts |
 | 07 | [Redes](docs/07-redes.md) | `docker network`, drivers `bridge`, `host`, `none` |
-| 08 | [Imágenes y Dockerfile](docs/08-imagenes-y-dockerfile.md) | Crear tu primera imagen: `FROM`, `RUN`, `COPY`, `WORKDIR`, `.dockerignore`, `docker build`, capas y caché |
+| 08 | [Imágenes y Dockerfile](docs/08-imagenes-y-dockerfile.md) | Crear tu primera imagen: `FROM`, `ENV`, `ARG`, `RUN`, `COPY`, `WORKDIR`, `.dockerignore`, `docker build` y `--build-arg`, etiquetas de versión, capas y caché |
 
 📄 **[CHEATSHEET.md](CHEATSHEET.md)**: todos los comandos del curso en una sola página.
 

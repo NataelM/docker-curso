@@ -14,7 +14,7 @@ Dejar de usar solo imágenes de otros y **crear tu propia imagen** con un `Docke
 
 Una **imagen** es una plantilla de solo lectura que contiene un sistema de archivos (sistema operativo, programas, librerías, tu código...) y las instrucciones para arrancar. Los **contenedores** se crean a partir de ella.
 
-Hasta ahora hemos usado imágenes de Docker Hub (`ubuntu`, `nginx`, `mysql`). Pero ¿y si necesito un ubuntu que **ya traiga** Python, curl y nano instalados? En lugar de instalarlos a mano en cada contenedor, **creo mi propia imagen**.
+Hasta ahora hemos usado imágenes de Docker Hub (`ubuntu`, `nginx`, `mysql`). Pero ¿y si necesito un ubuntu que **ya traiga** Python, curl y un editor instalados? En lugar de instalarlos a mano en cada contenedor, **creo mi propia imagen**.
 
 ### Comandos para gestionar imágenes
 
@@ -24,6 +24,7 @@ Hasta ahora hemos usado imágenes de Docker Hub (`ubuntu`, `nginx`, `mysql`). Pe
 | `docker pull ubuntu:18.04` | Descarga una imagen sin crear contenedor |
 | `docker image inspect IMAGEN` | Detalles de la imagen |
 | `docker history IMAGEN` | Muestra las **capas** de la imagen y qué instrucción creó cada una |
+| `docker tag IMAGEN:v4 IMAGEN:latest` | Pone **otra etiqueta** a una imagen que ya existe (no la copia) |
 | `docker rmi IMAGEN` (o `docker image rm`) | Borra una imagen (no debe haber contenedores usándola) |
 | `docker image prune` | Borra imágenes sin etiqueta (`<none>`) |
 
@@ -35,7 +36,9 @@ ubuntu : 18.04
 nombre   etiqueta (versión)
 ```
 
-Si no pones etiqueta, Docker usa `latest` (la última): `ubuntu` = `ubuntu:latest`.
+Si no pones etiqueta, Docker usa `latest`: `ubuntu` = `ubuntu:latest`.
+
+> ⚠️ **`latest` NO significa "la más nueva".** Es solo el **nombre de etiqueta por defecto**. Si construyes `ubuntu-with-python` (→ `:latest`) y luego `ubuntu-with-python:v4`, `latest` **sigue siendo la primera**. Lo verás en la [sección 4](#versionar-tus-imágenes-con-etiquetas).
 
 ---
 
@@ -71,13 +74,25 @@ Este es el [Dockerfile](../Dockerfile) del curso:
 # si no se pone version se asigna la ultima
 FROM ubuntu:18.04
 
+# variables de entorno
+# las variables de entorno por convención van en mayúsculas
+ENV DEBIAN_FRONTEND=noninteractive
+ENV VERSION=1.0.0
+
+# una especie de variable de entorno que se
+# puede pasar al momento de construir la imagen
+# son como variables en un lenguaje de programación,
+# se pueden usar en cualquier parte del Dockerfile
+ARG TEXT_EDITOR=nano
+
 # directiva para ejecutar comandos dentro
 # del contenedor (lista de instrucciones)
 # la "\" es para dar un salto de linea
+# las variables de entorno se mandan a llamar con "$"
 RUN apt-get update && apt-get install -y \
     python3 \
     curl \
-    nano
+    $TEXT_EDITOR
 
 # esta directiva permite copiar archivos desde
 # el host al contenedor
@@ -95,9 +110,11 @@ WORKDIR /app
 En resumen, esta receta dice:
 
 1. **`FROM`**: parte de ubuntu 18.04.
-2. **`RUN`**: instala python3, curl y nano.
-3. **`COPY`**: mete en la imagen los archivos de mi proyecto (como `main.py`).
-4. **`WORKDIR`**: usa `/app` como carpeta de trabajo.
+2. **`ENV`**: define variables de entorno que **quedan dentro de la imagen**.
+3. **`ARG`**: define una variable `TEXT_EDITOR` que puedo cambiar **al construir** (por defecto `nano`).
+4. **`RUN`**: instala python3, curl y el editor que diga `TEXT_EDITOR`.
+5. **`COPY`**: mete en la imagen los archivos de mi proyecto (como `main.py`).
+6. **`WORKDIR`**: usa `/app` como carpeta de trabajo.
 
 ### `FROM`: la imagen base
 
@@ -109,13 +126,125 @@ FROM ubuntu:18.04
 - Formato `nombre:versión`. Sin versión → `latest`.
 - Nuestra imagen será "ubuntu 18.04 + lo que añadamos después".
 
+### `ENV`: variables de entorno dentro de la imagen
+
+```dockerfile
+ENV DEBIAN_FRONTEND=noninteractive
+ENV VERSION=1.0.0
+```
+
+```dockerfile
+ENV NOMBRE=valor
+```
+
+`ENV` crea una **variable de entorno** (como las del [módulo 05](05-variables-de-entorno.md)) que:
+
+1. Está disponible **durante el build**, en los `RUN` que vienen después.
+2. **Se queda guardada en la imagen**, así que todos los contenedores creados con ella la tienen.
+
+```bash
+docker run --rm ubuntu-with-python:v4 bash -c 'echo $VERSION'
+# 1.0.0
+
+docker image inspect --format '{{.Config.Env}}' ubuntu-with-python:v4
+# [PATH=... DEBIAN_FRONTEND=noninteractive VERSION=1.0.0]
+```
+
+`ENV` define un **valor por defecto**: con `-e` lo puedes **sobrescribir** al crear el contenedor:
+
+```bash
+docker run --rm -e VERSION=2.0.0 ubuntu-with-python:v4 bash -c 'echo $VERSION'
+# 2.0.0
+```
+
+> 💡 **¿Para qué sirve `DEBIAN_FRONTEND=noninteractive`?** Algunos paquetes de ubuntu (como `tzdata`, la zona horaria) **hacen preguntas** al instalarse ("¿En qué país estás?"). Durante el build nadie puede contestar y la construcción **se queda colgada**. Con esta variable, `apt-get` usa las respuestas por defecto sin preguntar. Es el mismo problema que resuelve `-y`, pero para las preguntas de configuración.
+>
+> Como `ENV` se queda en la imagen, esta variable sigue activa en tus contenedores. Muchos prefieren declararla con `ARG DEBIAN_FRONTEND=noninteractive`, que **solo existe durante el build**. Las dos formas sirven para aprender.
+
+> 💡 Por convención, los nombres van en **MAYÚSCULAS**. Además, recuerda que **distinguen mayúsculas y minúsculas** (`$version` ≠ `$VERSION`).
+
+### `ARG`: variables para el momento de construir
+
+```dockerfile
+ARG TEXT_EDITOR=nano
+```
+
+```dockerfile
+ARG NOMBRE=valor_por_defecto
+```
+
+Un `ARG` es una variable que **solo existe mientras se construye la imagen**. Su gran ventaja: **puedes cambiar su valor desde la terminal** con `--build-arg`, sin tocar el Dockerfile:
+
+```bash
+docker build -t ubuntu-with-python:v4 --build-arg="TEXT_EDITOR=vim" .
+```
+
+| Construyes con... | `$TEXT_EDITOR` vale | Se instala |
+|-------------------|---------------------|------------|
+| `docker build -t img .` | `nano` (valor por defecto del `ARG`) | nano |
+| `docker build -t img --build-arg="TEXT_EDITOR=vim" .` | `vim` | vim |
+
+Así, **un mismo Dockerfile** genera imágenes distintas. Lo comprobé con la `v4`:
+
+```bash
+docker run --rm ubuntu-with-python:v4 which vim nano
+# /usr/bin/vim        ← vim instalado; nano no aparece
+```
+
+### Usar variables con `$`
+
+Tanto las de `ENV` como las de `ARG` se usan escribiendo **`$NOMBRE`** (o `${NOMBRE}`) en las instrucciones que van **después** de declararlas:
+
+```dockerfile
+ARG TEXT_EDITOR=nano
+RUN apt-get install -y $TEXT_EDITOR
+#                      ─────────────
+#   Docker lo sustituye por "nano" (o por lo que pases con --build-arg)
+```
+
+> ⚠️ **Una variable solo existe después de declararla.** El `$TEXT_EDITOR` de un `RUN` que esté **antes** del `ARG` estaría vacío. Así que no es "en cualquier parte del Dockerfile", sino **de ahí hacia abajo**.
+
+### `ENV` vs `ARG` (la diferencia clave)
+
+```
+          docker build  (construir)          docker run  (contenedor)
+        ┌────────────────────────────┐      ┌────────────────────────┐
+ ARG    │ ✅ existe                   │      │ ❌ ya no existe         │
+        └────────────────────────────┘      └────────────────────────┘
+        ┌────────────────────────────┐      ┌────────────────────────┐
+ ENV    │ ✅ existe                   │ ───► │ ✅ sigue existiendo     │
+        └────────────────────────────┘      └────────────────────────┘
+```
+
+| | `ARG` | `ENV` |
+|---|---|---|
+| ¿Existe al construir (`RUN`)? | ✅ Sí | ✅ Sí |
+| ¿Existe dentro del contenedor? | ❌ No | ✅ Sí |
+| Cambiar su valor... | Al construir: `--build-arg NOMBRE=valor` | Al ejecutar: `docker run -e NOMBRE=valor` |
+| Uso típico | Elegir qué instalar o qué versión usar **al construir** | Configurar la aplicación **mientras corre** |
+
+Prueba de que el `ARG` desaparece en el contenedor:
+
+```bash
+docker run --rm ubuntu-with-python:v4 bash -c 'echo "editor=[$TEXT_EDITOR] version=[$VERSION]"'
+# editor=[] version=[1.0.0]
+#        ──         ─────
+#   ARG: vacío      ENV: sigue ahí
+```
+
+> 🚨 **No pases contraseñas con `ARG`.** Aunque no exista en el contenedor, su valor **queda registrado** en el historial de la imagen y cualquiera puede verlo:
+> ```bash
+> docker history ubuntu-with-python:v4
+> # RUN |1 TEXT_EDITOR=vim /bin/sh -c apt-get update ...   ← ¡se ve el valor!
+> ```
+
 ### `RUN`: ejecutar comandos durante la construcción
 
 ```dockerfile
 RUN apt-get update && apt-get install -y \
     python3 \
     curl \
-    nano
+    $TEXT_EDITOR
 ```
 
 `RUN` ejecuta un comando **mientras se construye la imagen**, y el resultado (en este caso, los programas instalados) **queda guardado dentro de la imagen**.
@@ -127,7 +256,7 @@ Desglose del comando:
 | `apt-get update` | Actualiza la lista de paquetes disponibles de ubuntu |
 | `&&` | "Y luego, **si lo anterior salió bien**, ejecuta esto" |
 | `apt-get install -y` | Instala paquetes. `-y` responde "sí" automáticamente (durante el build **nadie puede teclear "y"**; sin `-y` fallaría) |
-| `python3 curl nano` | Los paquetes a instalar |
+| `python3 curl $TEXT_EDITOR` | Los paquetes a instalar. `$TEXT_EDITOR` se sustituye por el valor del `ARG` (`nano` por defecto) |
 | `\` | **Continúa el comando en la línea siguiente.** Solo sirve para que se lea mejor; para Docker es una sola línea |
 
 > 💡 **¿Por qué `update` e `install` en el mismo `RUN`?** Cada `RUN` crea una **capa** nueva en la imagen (ver sección 5). Si estuvieran separados, Docker podría reutilizar una capa vieja de `apt-get update` (caché) e intentar instalar con una lista de paquetes desactualizada. Juntarlos con `&&` es la buena práctica.
@@ -253,6 +382,69 @@ docker build -t ubuntu-with-python .
 
 > 💡 Si el Dockerfile tiene otro nombre o está en otra carpeta: `docker build -t nombre -f ruta/MiDockerfile .`
 
+### Construir con versión y `--build-arg`
+
+Este es el comando completo que usamos en el curso:
+
+```bash
+docker build -t ubuntu-with-python:v4 --build-arg="TEXT_EDITOR=vim" .
+```
+
+| Parte | Qué significa |
+|-------|---------------|
+| `docker build` | Construir una imagen |
+| `-t ubuntu-with-python:v4` | Nombre **`ubuntu-with-python`** con la etiqueta (versión) **`v4`** |
+| `--build-arg="TEXT_EDITOR=vim"` | Da el valor `vim` al `ARG TEXT_EDITOR` del Dockerfile, en lugar de su valor por defecto (`nano`) |
+| `.` | Contexto: la carpeta actual |
+
+Detalles de `--build-arg`:
+
+- Las comillas son opcionales: `--build-arg TEXT_EDITOR=vim` funciona igual.
+- Puedes repetirlo para varios `ARG`: `--build-arg A=1 --build-arg B=2`.
+- El nombre tiene que coincidir **exactamente** con un `ARG` del Dockerfile. Si no existe, Docker muestra un aviso (*"One or more build-args ... were not consumed"*) y lo ignora.
+- **No** sirve para cambiar un `ENV`: eso se hace con `-e` en `docker run`.
+
+### Versionar tus imágenes con etiquetas
+
+Cada vez que construyes con una etiqueta distinta, guardas **otra versión** de la imagen. Las anteriores no se borran:
+
+```bash
+docker build -t ubuntu-with-python .                                     # → :latest
+docker build -t ubuntu-with-python:v2 .
+docker build -t ubuntu-with-python:v3 .
+docker build -t ubuntu-with-python:v4 --build-arg="TEXT_EDITOR=vim" .
+```
+
+```bash
+docker images ubuntu-with-python
+```
+
+```
+IMAGE                       ID             DISK USAGE
+ubuntu-with-python:latest   70cf1ef9ae42        207MB   ← ¡la PRIMERA que construí!
+ubuntu-with-python:v2       ef18f25a4952        208MB
+ubuntu-with-python:v3       403e08b83592        208MB
+ubuntu-with-python:v4       94def44d15c8        260MB   ← con vim (pesa más que nano)
+```
+
+Para usar una versión concreta, escribe su etiqueta:
+
+```bash
+docker run -it ubuntu-with-python:v4 bash   # usa la v4
+docker run -it ubuntu-with-python bash      # usa :latest → ¡la primera, no la v4!
+```
+
+> ⚠️ **Trampa típica:** `latest` **no se actualiza sola**. Solo cambia cuando construyes **sin etiqueta** (o con `:latest`). Si quieres que `latest` apunte a tu última versión, ponle **las dos etiquetas** al construir:
+> ```bash
+> docker build -t ubuntu-with-python:v4 -t ubuntu-with-python:latest --build-arg="TEXT_EDITOR=vim" .
+> ```
+> O añádele la etiqueta a una imagen que ya existe con `docker tag`:
+> ```bash
+> docker tag ubuntu-with-python:v4 ubuntu-with-python:latest
+> ```
+
+> 💡 Borrar una versión vieja: `docker rmi ubuntu-with-python:v2`.
+
 ### ¿Qué verás?
 
 Docker ejecuta las instrucciones una a una y muestra el progreso:
@@ -263,12 +455,14 @@ Docker ejecuta las instrucciones una a una y muestra el progreso:
  => [internal] load .dockerignore
  => [1/4] FROM docker.io/library/ubuntu:18.04
  => [internal] load build context              ← envía los archivos de "." a Docker
- => [2/4] RUN apt-get update && apt-get install -y python3 curl nano
+ => [2/4] RUN apt-get update && apt-get install -y python3 curl vim
  => [3/4] COPY . /app
  => [4/4] WORKDIR /app
  => exporting to image
- => => naming to docker.io/library/ubuntu-with-python:latest
+ => => naming to docker.io/library/ubuntu-with-python:v4
 ```
+
+> 💡 `ENV` y `ARG` no aparecen como pasos numerados porque no crean archivos: solo guardan configuración.
 
 ### Comprobar que la imagen existe
 
@@ -278,7 +472,7 @@ docker images
 
 ```
 REPOSITORY           TAG       IMAGE ID       CREATED          SIZE
-ubuntu-with-python   latest    1a2b3c4d5e6f   10 seconds ago   ...
+ubuntu-with-python   v4        94def44d15c8   10 seconds ago   ...
 ubuntu               18.04     ...            ...              ...
 ```
 
@@ -296,6 +490,8 @@ Una imagen está hecha de **capas** apiladas, una por instrucción. Se construye
 ├──────────────────────────────────────┤
 │ Capa 2: RUN apt-get install ...      │  ← programas (~80 MB, cambia poco)
 ├──────────────────────────────────────┤
+│ ENV ... / ARG ...                    │  ← solo configuración (0 B)
+├──────────────────────────────────────┤
 │ Capa 1: FROM ubuntu:18.04            │  ← imagen base
 └──────────────────────────────────────┘
 ```
@@ -303,7 +499,8 @@ Una imagen está hecha de **capas** apiladas, una por instrucción. Se construye
 - Si vuelves a ejecutar `docker build` **sin cambiar nada**, Docker reutiliza las capas guardadas (`CACHED`) y termina en segundos.
 - Si una capa cambia, Docker **la rehace junto con todas las que tiene encima**, pero reutiliza las de debajo.
 - `COPY` es especial: Docker revisa **el contenido de los archivos**. Si cambias **cualquier archivo** del contexto (aunque sea `main.py`), la capa de `COPY` y las de encima se rehacen.
-- Ver las capas y lo que pesa cada una: `docker history ubuntu-with-python`
+- Si cambias el valor de un `--build-arg`, se rehacen las capas que lo usan. Por ejemplo, con `TEXT_EDITOR=vim` en lugar de `nano`, el `RUN` vuelve a ejecutarse.
+- Ver las capas y lo que pesa cada una: `docker history ubuntu-with-python:v4`
 
 > 💡 **¿Por qué el orden importa?** Ponemos lo que **cambia poco** (`RUN apt-get install`) **antes** de lo que **cambia mucho** (`COPY` del código). Así, al editar `main.py` solo se rehace `COPY`, que tarda un segundo, y no vuelve a instalarse todo. Si el `COPY` estuviera antes del `RUN`, **cada cambio de código reinstalaría python3, curl y nano**.
 
@@ -324,9 +521,12 @@ root@...:/app# ls              ← main.py y el resto de archivos copiados
 root@...:/app# python3 main.py
 hola mundo
 root@...:/app# python3 --version
-root@...:/app# curl --version
+root@...:/app# echo $VERSION   ← variable de ENV
+1.0.0
 root@...:/app# exit
 ```
+
+> 💡 Si construiste con `--build-arg="TEXT_EDITOR=vim"`, dentro tendrás `vim` en lugar de `nano`.
 
 O sin entrar, con un contenedor de "usar y tirar":
 
@@ -357,14 +557,14 @@ docker exec python-curso python3 main.py     # exec también empieza en /app
 
 ```bash
 # 1. Escribir el Dockerfile
-# 2. Construir la imagen (desde la carpeta del Dockerfile)
-docker build -t ubuntu-with-python .
+# 2. Construir la imagen con una etiqueta nueva (desde la carpeta del Dockerfile)
+docker build -t ubuntu-with-python:v4 --build-arg="TEXT_EDITOR=vim" .
 # 3. Comprobar que existe
-docker images
-# 4. Crear un contenedor con ella
-docker run -it ubuntu-with-python bash
-docker run --rm ubuntu-with-python python3 main.py
-# 5. Si cambias el Dockerfile O tus archivos (main.py...), vuelve al paso 2
+docker images ubuntu-with-python
+# 4. Crear un contenedor con ella (¡escribe la etiqueta!)
+docker run -it ubuntu-with-python:v4 bash
+docker run --rm ubuntu-with-python:v4 python3 main.py
+# 5. Si cambias el Dockerfile O tus archivos (main.py...), vuelve al paso 2 (con v5, v6...)
 ```
 
 ---
@@ -374,6 +574,8 @@ docker run --rm ubuntu-with-python python3 main.py
 | Instrucción | Para qué sirve |
 |-------------|----------------|
 | `FROM imagen:versión` | Imagen base. Siempre la primera |
+| `ENV NOMBRE=valor` | Variable de entorno: existe al construir **y** en el contenedor (se cambia con `docker run -e`) |
+| `ARG NOMBRE=valor` | Variable **solo para el build** (se cambia con `docker build --build-arg`) |
 | `RUN comando` | Ejecuta un comando **al construir** la imagen; el resultado queda guardado en ella |
 | `COPY origen destino` | Copia archivos de tu PC (del contexto) a la imagen |
 | `WORKDIR /ruta` | Carpeta de trabajo para las instrucciones siguientes y donde arranca el contenedor |
@@ -389,6 +591,9 @@ Archivo relacionado: **`.dockerignore`**, la lista de archivos que `COPY` debe i
 
 - `Dockerfile` = receta. `docker build` = construir la imagen. `docker run` = crear contenedores con ella.
 - `FROM` elige la base; `RUN` instala o configura cosas dentro de la imagen.
+- `ENV` = variable que **se queda** en la imagen y en los contenedores. `ARG` = variable **solo del build**, que cambias con `--build-arg`. Las dos se usan con `$NOMBRE`.
+- No pongas contraseñas en `ARG`: se ven en `docker history`.
+- Etiqueta tus versiones (`-t imagen:v4`). `latest` **no** es "la más nueva", solo la etiqueta por defecto.
 - `COPY . /app` mete tus archivos en la imagen; es una **foto en el momento del build**, así que si los cambias hay que reconstruir.
 - `WORKDIR /app` es un `cd` permanente: el contenedor arranca ahí.
 - `.dockerignore` evita copiar lo que no hace falta (`.git`, `.env`...).

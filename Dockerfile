@@ -3,13 +3,25 @@
 # si no se pone versin se asigna la ultima
 FROM ubuntu:18.04 
 
+# variables de entorno
+# las variables de entorno por convención van en mayúsculas
+ENV DEBIAN_FRONTEND=noninteractive
+ENV VERSION=1.0.0
+
+# una especie de varibale de entorno que se 
+# puede pasar al momento de construir la imagen
+# son como variables en un lenguaje de programación, 
+# se pueden usar en cualquier parte del Dockerfile
+ARG TEXT_EDITOR=nano
+
 # directiva para ejecutar comandos dentro
 # del contendor (lista de instrucciones) 
 # la "\"" es para dar in salto de linea
+# las varibles de entorno se se mandan a llamar con "$"
 RUN apt-get update && apt-get install -y \ 
     python3 \
     curl \
-    nano 
+    $TEXT_EDITOR
 
 # esta directiva permite copiar archivos desde 
 # el host al contenedor
