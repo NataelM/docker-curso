@@ -11,3 +11,14 @@ RUN apt-get update && apt-get install -y \
     curl \
     nano 
 
+# esta directiva permite copiar archivos desde 
+# el host al contenedor
+# todo lo de la carpeta actual "." del host lo copia 
+# a /app del contenedor
+COPY . /app 
+
+# definir un entorno de trabajo, lo que va después 
+# de esta directiva se ejecuta dentro de /app
+# y cuando se ejecute el contenedor, 
+# nos colocará dentro de /app
+WORKDIR /app

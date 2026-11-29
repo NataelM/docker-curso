@@ -93,10 +93,31 @@ docker rmi mi-imagen                           # borrar imagen
 ```
 
 ```dockerfile
-FROM ubuntu:18.04                              # imagen base (siempre primero)
+# imagen base (siempre primero)
+FROM ubuntu:18.04
+# se ejecuta al construir; lo que cambia poco va antes
 RUN apt-get update && apt-get install -y \
-    python3 curl nano                          # se ejecuta al construir
+    python3 curl nano
+# copia el contexto (mi carpeta) a /app de la imagen
+COPY . /app
+# "cd" permanente: el contenedor arranca en /app
+WORKDIR /app
 ```
+
+```bash
+docker run --rm mi-imagen python3 main.py      # gracias a WORKDIR, sin ruta completa
+docker run --rm -v "$(pwd)":/app mi-imagen python3 main.py   # usar mis archivos actuales sin reconstruir
+```
+
+| Dockerfile | Para qué |
+|------------|----------|
+| `FROM` | Imagen base |
+| `RUN` | Comando al construir |
+| `COPY origen destino` | PC → imagen (foto en el build) |
+| `WORKDIR /ruta` | Carpeta de trabajo / de arranque |
+| `.dockerignore` | Archivos que `COPY` ignora (`.git`, `.env`...) |
+
+> ⚠️ En un Dockerfile, `#` solo es comentario **al principio de la línea**.
 
 ---
 
@@ -109,4 +130,7 @@ RUN apt-get update && apt-get install -y \
 | El contenedor ubuntu se apaga solo | No tiene un proceso que se quede vivo | Usa `-dit` |
 | MySQL se detiene al arrancar | Falta `MYSQL_ROOT_PASSWORD` o está en minúsculas | Revisa `docker logs` |
 | `docker build` pide un argumento | Falta el `.` final | `docker build -t nombre .` |
+| Cambié `main.py` pero el contenedor ejecuta la versión vieja | `COPY` hizo la foto en el build anterior | Reconstruye con `docker build` (o monta `-v "$(pwd)":/app`) |
+| `COPY failed: ... not found` | El archivo no está dentro del contexto (o está en `.dockerignore`) | Ponlo dentro de la carpeta del build |
+| `python3: can't open file 'main.py'` | No estás en la carpeta correcta | Usa `WORKDIR /app` o la ruta completa `/app/main.py` |
 | `docker: unknown command` | Errores típicos: `docker ls`, `docker volumen`, `-IT` | `docker ps`, `docker volume`, `-it` |
