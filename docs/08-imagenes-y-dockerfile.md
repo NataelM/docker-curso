@@ -242,5 +242,3 @@ docker run -it ubuntu-with-python bash
 - `FROM` elige la base; `RUN` instala o configura cosas dentro de la imagen.
 - `docker build -t nombre .` → **`-t`** pone el nombre, **`.`** es la carpeta de contexto.
 - Cada instrucción es una capa; Docker usa caché para no repetir trabajo.
-
-📝 **[Haz el quiz de este módulo](../quizzes/quiz-08-imagenes-dockerfile.md)**

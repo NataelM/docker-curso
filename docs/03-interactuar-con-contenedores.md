@@ -110,5 +110,3 @@ docker exec mi-nginx touch archivo.txt  # crear archivo dentro
 docker exec -it mi-nginx bash           # entrar con una terminal
 docker run -dit --name mi-ubuntu ubuntu # mantener vivo un contenedor sin servicio
 ```
-
-📝 **[Haz el quiz de este módulo](../quizzes/quiz-03-interactuar.md)**

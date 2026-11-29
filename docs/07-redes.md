@@ -194,5 +194,3 @@ docker network inspect docker-curso                  # ver detalles
 
 - `bridge`: red privada (predeterminada). `host`: usa la red del PC. `none`: sin red.
 - En redes **creadas por ti**, los contenedores se encuentran **por nombre**.
-
-📝 **[Haz el quiz de este módulo](../quizzes/quiz-07-redes.md)**

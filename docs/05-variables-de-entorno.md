@@ -89,5 +89,3 @@ docker inspect --format '{{.Config.Env}}' mi-mysql     # desde fuera
 - `-e NOMBRE=valor` configura el contenedor al crearlo.
 - Cada imagen documenta qué variables acepta (Docker Hub).
 - Los nombres **distinguen mayúsculas**.
-
-📝 **[Haz el quiz de este módulo](../quizzes/quiz-05-variables-entorno.md)**

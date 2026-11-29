@@ -85,5 +85,3 @@ Si ves el mensaje `Hello from Docker!`, todo funciona. ✅
 - Docker empaqueta una app con todas sus dependencias.
 - **Imagen** = plantilla. **Contenedor** = imagen en ejecución.
 - Los contenedores son más ligeros y rápidos que las VMs porque comparten el kernel del anfitrión.
-
-📝 **[Haz el quiz de este módulo](../quizzes/quiz-01-introduccion.md)**

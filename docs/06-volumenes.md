@@ -287,5 +287,3 @@ docker run -v "$(pwd)/carpeta":/carpeta ...      # bind mount (carpeta de mi PC)
 - **Izquierda** = fuera (volumen o carpeta de tu PC). **Derecha** = dentro del contenedor.
 - Varios contenedores pueden compartir el mismo volumen.
 - Borrar el contenedor **no** borra el volumen.
-
-📝 **[Haz el quiz de este módulo](../quizzes/quiz-06-volumenes.md)**

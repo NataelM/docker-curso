@@ -103,5 +103,3 @@ docker container port web1    # ¿qué puertos tiene?
 docker logs -f web1           # ¿qué está pasando?
 docker inspect web1           # ¿cómo está configurado?
 ```
-
-📝 **[Haz el quiz de este módulo](../quizzes/quiz-04-puertos-logs.md)**

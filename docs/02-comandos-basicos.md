@@ -180,5 +180,3 @@ docker inspect mi-nginx                          # detalles
 docker rm -f mi-nginx                            # borrar
 docker container prune                           # limpiar detenidos
 ```
-
-📝 **[Haz el quiz de este módulo](../quizzes/quiz-02-comandos-basicos.md)**
