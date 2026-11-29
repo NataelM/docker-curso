@@ -1,0 +1,11 @@
+# Archivos de variables con contraseñas
+*.env
+.env
+
+# Carpetas de pruebas de bind mounts
+compartida/
+
+# Sistema / editores
+.DS_Store
+.vscode/
+__pycache__/

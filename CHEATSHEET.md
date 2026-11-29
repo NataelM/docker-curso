@@ -1,0 +1,112 @@
+# ⚡ Cheatsheet de Docker
+
+Resumen rápido de todos los comandos del curso. [⬅ Índice](README.md)
+
+> **Regla universal:** en `-p` y `-v` siempre es **`AFUERA:ADENTRO`** (tu PC : contenedor).
+
+---
+
+## 🏃 Contenedores ([módulo 02](docs/02-comandos-basicos.md))
+
+```bash
+docker run IMAGEN                              # crear + arrancar
+docker run -d -p 8080:80 --name web nginx      # segundo plano, puerto, nombre
+docker run -dit --name u ubuntu                # mantener vivo un contenedor sin servicio
+docker run --rm IMAGEN COMANDO                 # se borra solo al terminar
+
+docker ps                                      # contenedores corriendo
+docker ps -a                                   # todos (también detenidos)
+docker stop | start | restart NOMBRE
+docker rm NOMBRE                               # borrar (detenido)
+docker rm -f NOMBRE                            # forzar borrado
+docker container prune                         # borrar todos los detenidos
+```
+
+| Flag de `run` | Significado |
+|---------------|-------------|
+| `-d` | Segundo plano (*detached*) |
+| `-p PC:CONT` | Publicar puerto |
+| `--name X` | Nombre del contenedor |
+| `-i` / `-t` | Entrada abierta / terminal |
+| `-e VAR=valor` | Variable de entorno |
+| `-v ORIGEN:DESTINO` | Volumen |
+| `--network RED` | Red |
+| `--rm` | Borrar al terminar |
+
+## 🔧 Interactuar ([módulo 03](docs/03-interactuar-con-contenedores.md))
+
+```bash
+docker exec NOMBRE ls                          # un comando dentro
+docker exec -it NOMBRE bash                    # entrar (sh en alpine)
+```
+
+## 🔍 Diagnóstico ([módulo 04](docs/04-puertos-logs-inspect.md))
+
+```bash
+docker container port NOMBRE                   # puertos publicados
+docker logs NOMBRE                             # logs
+docker logs -f --tail 20 NOMBRE                # en vivo, últimas 20 líneas
+docker inspect NOMBRE                          # toda la configuración (JSON)
+docker inspect --format '{{.State.Status}}' NOMBRE
+```
+
+## 🔐 Variables de entorno ([módulo 05](docs/05-variables-de-entorno.md))
+
+```bash
+docker run -d -p 3309:3306 --name mi-mysql \
+  -e MYSQL_ROOT_PASSWORD=contraseña -e MYSQL_DATABASE=test mysql
+```
+
+## 💾 Volúmenes ([módulo 06](docs/06-volumenes.md))
+
+```bash
+docker volume create | ls | inspect | rm | prune
+docker run -v docker-curso:/docker-curso ...   # volumen de Docker (nombre)
+docker run -v "$(pwd)/carpeta":/carpeta ...    # bind mount (ruta de mi PC)
+docker run -v docker-curso:/var/lib/mysql ... mysql   # MySQL con datos persistentes
+```
+
+## 🌐 Redes ([módulo 07](docs/07-redes.md))
+
+```bash
+docker network ls | create | inspect | rm | prune
+docker network create docker-curso
+docker run -dit --network docker-curso --name a ubuntu
+docker network connect docker-curso CONTENEDOR
+```
+
+| Driver | Resumen |
+|--------|---------|
+| `bridge` | Red privada (por defecto). Por nombre solo en redes propias |
+| `host` | Usa la red del PC, sin `-p` |
+| `none` (`null`) | Sin red |
+
+## 🏗️ Imágenes y Dockerfile ([módulo 08](docs/08-imagenes-y-dockerfile.md))
+
+```bash
+docker images                                  # listar imágenes
+docker pull ubuntu:18.04                       # descargar
+docker build -t mi-imagen .                    # construir (¡el punto!)
+docker build -t mi-imagen:1.0 .                # con versión
+docker history mi-imagen                       # ver capas
+docker rmi mi-imagen                           # borrar imagen
+```
+
+```dockerfile
+FROM ubuntu:18.04                              # imagen base (siempre primero)
+RUN apt-get update && apt-get install -y \
+    python3 curl nano                          # se ejecuta al construir
+```
+
+---
+
+## ⚠️ Errores comunes
+
+| Error / síntoma | Causa | Solución |
+|-----------------|-------|----------|
+| `port is already allocated` | Puerto de tu PC ocupado | Cambia el número de la izquierda en `-p` |
+| `Conflict. The container name ... is already in use` | Existe un contenedor con ese nombre (quizá detenido) | `docker rm -f NOMBRE` |
+| El contenedor ubuntu se apaga solo | No tiene un proceso que se quede vivo | Usa `-dit` |
+| MySQL se detiene al arrancar | Falta `MYSQL_ROOT_PASSWORD` o está en minúsculas | Revisa `docker logs` |
+| `docker build` pide un argumento | Falta el `.` final | `docker build -t nombre .` |
+| `docker: unknown command` | Errores típicos: `docker ls`, `docker volumen`, `-IT` | `docker ps`, `docker volume`, `-it` |
