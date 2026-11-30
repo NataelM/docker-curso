@@ -92,7 +92,7 @@ ARG TEXT_EDITOR=nano
 RUN apt-get update && apt-get install -y \
     python3 \
     curl \
-    $TEXT_EDITOR
+    nginx
 
 # esta directiva permite copiar archivos desde
 # el host al contenedor
@@ -105,6 +105,16 @@ COPY . /app
 # y cuando se ejecute el contenedor,
 # nos colocará dentro de /app
 WORKDIR /app
+
+# directiva para ejecutar un comando al momento de
+# iniciar el contenedor
+# CMD ["nginx", "-g", "daemon off;"]
+
+# directiva para ejecutar un comando al momento de
+# iniciar el contenedor
+# la diferencia con CMD es que ENTRYPOINT
+# no se puede sobreescribir
+ENTRYPOINT ["nginx", "-g", "daemon off;"]
 ```
 
 En resumen, esta receta dice:
@@ -112,9 +122,20 @@ En resumen, esta receta dice:
 1. **`FROM`**: parte de ubuntu 18.04.
 2. **`ENV`**: define variables de entorno que **quedan dentro de la imagen**.
 3. **`ARG`**: define una variable `TEXT_EDITOR` que puedo cambiar **al construir** (por defecto `nano`).
-4. **`RUN`**: instala python3, curl y el editor que diga `TEXT_EDITOR`.
+4. **`RUN`**: instala python3, curl y **nginx** (un servidor web).
 5. **`COPY`**: mete en la imagen los archivos de mi proyecto (como `main.py`).
 6. **`WORKDIR`**: usa `/app` como carpeta de trabajo.
+7. **`ENTRYPOINT`**: al arrancar el contenedor, **ejecuta nginx**. La línea `CMD` está comentada: es la alternativa que probamos en la `v5`.
+
+> 📜 **Historial de versiones de la imagen:**
+>
+> | Versión | Qué cambió |
+> |---------|------------|
+> | `latest` | La primera: `FROM` + `RUN` (python3, curl, nano) |
+> | `v2`, `v3` | Versiones intermedias de prueba |
+> | `v4` | `+ ENV` y `ARG`; construida con `--build-arg="TEXT_EDITOR=vim"` |
+> | `v5` | El `RUN` instala `nginx` y se añade `CMD ["nginx", "-g", "daemon off;"]` |
+> | `v6` | El `CMD` se comenta y se usa `ENTRYPOINT ["nginx", "-g", "daemon off;"]` |
 
 ### `FROM`: la imagen base
 
@@ -184,12 +205,14 @@ docker build -t ubuntu-with-python:v4 --build-arg="TEXT_EDITOR=vim" .
 | `docker build -t img .` | `nano` (valor por defecto del `ARG`) | nano |
 | `docker build -t img --build-arg="TEXT_EDITOR=vim" .` | `vim` | vim |
 
-Así, **un mismo Dockerfile** genera imágenes distintas. Lo comprobé con la `v4`:
+Así, **un mismo Dockerfile** genera imágenes distintas. Lo comprobé con la `v4`, cuando el `RUN` todavía instalaba `$TEXT_EDITOR`:
 
 ```bash
 docker run --rm ubuntu-with-python:v4 which vim nano
 # /usr/bin/vim        ← vim instalado; nano no aparece
 ```
+
+> ℹ️ Desde la `v5`, el `RUN` instala `nginx` en lugar de `$TEXT_EDITOR`. El `ARG TEXT_EDITOR` sigue declarado pero **ya no se usa**: un `--build-arg="TEXT_EDITOR=vim"` ahora no cambiaría nada. Puedes borrar el `ARG` o volver a añadir `$TEXT_EDITOR` al `RUN`.
 
 ### Usar variables con `$`
 
@@ -244,7 +267,7 @@ docker run --rm ubuntu-with-python:v4 bash -c 'echo "editor=[$TEXT_EDITOR] versi
 RUN apt-get update && apt-get install -y \
     python3 \
     curl \
-    $TEXT_EDITOR
+    nginx
 ```
 
 `RUN` ejecuta un comando **mientras se construye la imagen**, y el resultado (en este caso, los programas instalados) **queda guardado dentro de la imagen**.
@@ -256,7 +279,7 @@ Desglose del comando:
 | `apt-get update` | Actualiza la lista de paquetes disponibles de ubuntu |
 | `&&` | "Y luego, **si lo anterior salió bien**, ejecuta esto" |
 | `apt-get install -y` | Instala paquetes. `-y` responde "sí" automáticamente (durante el build **nadie puede teclear "y"**; sin `-y` fallaría) |
-| `python3 curl $TEXT_EDITOR` | Los paquetes a instalar. `$TEXT_EDITOR` se sustituye por el valor del `ARG` (`nano` por defecto) |
+| `python3 curl nginx` | Los paquetes a instalar. En la `v4` el último era `$TEXT_EDITOR`, que se sustituía por el valor del `ARG` |
 | `\` | **Continúa el comando en la línea siguiente.** Solo sirve para que se lea mejor; para Docker es una sola línea |
 
 > 💡 **¿Por qué `update` e `install` en el mismo `RUN`?** Cada `RUN` crea una **capa** nueva en la imagen (ver sección 5). Si estuvieran separados, Docker podría reutilizar una capa vieja de `apt-get update` (caché) e intentar instalar con una lista de paquetes desactualizada. Juntarlos con `&&` es la buena práctica.
@@ -316,7 +339,7 @@ COPY . .
 `COPY . /app` copia **todo**, incluida la carpeta `.git`, los apuntes `docs/`, etc. Compruébalo:
 
 ```bash
-docker run --rm ubuntu-with-python ls -a
+docker run --rm ubuntu-with-python:v4 ls -a
 # .  ..  .git  .gitignore  CHEATSHEET.md  Dockerfile  README.md  docs  main.py  nginx-pod.yml
 ```
 
@@ -345,10 +368,10 @@ Es como hacer **`cd /app`**, pero de forma permanente:
 3. Si la carpeta no existe, **la crea**.
 
 ```bash
-docker run --rm ubuntu-with-python pwd
+docker run --rm ubuntu-with-python:v4 pwd
 # /app                ← ya no empieza en "/", sino en /app
 
-docker run --rm ubuntu-with-python python3 main.py
+docker run --rm ubuntu-with-python:v4 python3 main.py
 # hola mundo          ← encuentra main.py sin poner la ruta completa
 ```
 
@@ -363,6 +386,208 @@ docker run --rm ubuntu-with-python python3 main.py
 > El resultado es el mismo que en nuestro Dockerfile.
 
 > ⚠️ No uses `RUN cd /app` para cambiar de carpeta: cada `RUN` empieza de cero y el `cd` **no se conserva** en la siguiente instrucción. Para eso existe `WORKDIR`.
+
+### `CMD`: el comando por defecto al arrancar el contenedor
+
+```dockerfile
+CMD ["nginx", "-g", "daemon off;"]
+```
+
+Hasta ahora todas las instrucciones trabajaban **al construir** la imagen. `CMD` es distinta: dice **qué se ejecuta cuando arranca un contenedor** creado con la imagen.
+
+```
+ RUN  → se ejecuta UNA vez, en docker build   → el resultado queda en la imagen
+ CMD  → se ejecuta CADA vez, en docker run    → es el proceso principal del contenedor
+```
+
+> 💡 Recuerda el [módulo 03](03-interactuar-con-contenedores.md#3-contenedores-sin-servicios-por-qué-se-apaga-mi-contenedor): **un contenedor vive mientras su proceso principal esté vivo**. El proceso principal es justamente el `CMD` (o el `ENTRYPOINT`). Por eso la imagen `ubuntu` se apaga: su `CMD` es `["/bin/bash"]`, que termina enseguida si no tiene terminal.
+
+#### ¿Por qué `-g "daemon off;"`?
+
+Por defecto, nginx arranca en modo **daemon**: lanza el servidor en segundo plano y **el proceso que arrancaste termina**. Para Docker, eso significa que el proceso principal ha muerto, y **el contenedor se detiene** aunque nginx estuviera funcionando.
+
+| Comando | Qué pasa |
+|---------|----------|
+| `nginx` | Se va a segundo plano, el proceso principal termina → ❌ el contenedor se apaga al instante |
+| `nginx -g "daemon off;"` | nginx se queda en **primer plano** → ✅ el contenedor sigue vivo sirviendo la web |
+
+`-g` le pasa a nginx una directiva de configuración: `daemon off;` (el `;` es parte de la sintaxis de nginx).
+
+#### Probar el `CMD` (imagen `v5`)
+
+```bash
+docker run -d -p 8080:80 --name web-v5 ubuntu-with-python:v5
+docker ps                               # COMMAND: "nginx -g 'daemon of…"  STATUS: Up
+curl localhost:8080                     # <title>Welcome to nginx!</title>
+```
+
+¡Ya no hace falta `-dit` para mantenerlo vivo! nginx es un **servicio** que se queda corriendo.
+
+#### ⭐ El `CMD` se **sobrescribe** con lo que escribes después de la imagen
+
+Esto fue lo que pasó al ejecutar:
+
+```bash
+docker run -it ubuntu-with-python:v5 ls -al
+```
+
+```
+total 44
+drwxr-xr-x 4 root root 4096 ...  .
+drwxrwxr-x 8 root root 4096 ...  .git
+-rw-rw-r-- 1 root root  156 ...  .gitignore
+...
+```
+
+**Lo que escribes después del nombre de la imagen reemplaza por completo el `CMD`:**
+
+```
+docker run -it ubuntu-with-python:v5   ls -al
+                                       ──────
+                       sustituye a  →  CMD ["nginx", "-g", "daemon off;"]
+```
+
+- Se ejecutó `ls -al` (en `/app`, gracias al `WORKDIR`) en lugar de nginx.
+- nginx **nunca arrancó**.
+- Cuando `ls` terminó, el contenedor se apagó (`Exited (0)`).
+
+> 💡 **Esto ya lo habías usado sin saberlo.** En `docker run ubuntu-with-python python3 main.py`, el `python3 main.py` sustituía el `CMD` de la imagen (el `/bin/bash` heredado de ubuntu). Ojo: `docker exec` es otra cosa: lanza un proceso **extra** en un contenedor que ya está corriendo y no toca el `CMD`. Por eso `CMD` es ideal como **valor por defecto que se puede cambiar**.
+
+> 💡 Si un Dockerfile tiene **varios** `CMD`, solo cuenta **el último**.
+
+### `ENTRYPOINT`: el comando fijo al arrancar el contenedor
+
+```dockerfile
+ENTRYPOINT ["nginx", "-g", "daemon off;"]
+```
+
+También define **qué se ejecuta al arrancar el contenedor**, igual que `CMD`. La diferencia está en lo que pasa con lo que escribes después de la imagen: **no reemplaza** el `ENTRYPOINT`, sino que **se le añade al final como argumentos**.
+
+Con la imagen `v6` (la que usa `ENTRYPOINT`):
+
+```bash
+docker run --rm ubuntu-with-python:v6 ls -al
+# nginx: invalid option: "ls"
+```
+
+¿Por qué? Docker ejecutó en realidad esto:
+
+```
+nginx -g "daemon off;" ls -al
+└──── ENTRYPOINT ────┘ └─┬──┘
+                         └── lo que escribiste, AÑADIDO al final
+```
+
+nginx no entiende la opción `ls`, da error y el contenedor se detiene (`Exited (1)`).
+
+En cambio, si le pasas **opciones que nginx sí entiende**, funcionan. Por ejemplo, `-T` comprueba la configuración de nginx:
+
+```bash
+docker run --rm ubuntu-with-python:v6 -T
+# → se ejecuta: nginx -g "daemon off;" -T
+# nginx: configuration file /etc/nginx/nginx.conf test is successful
+```
+
+> 💡 Así, la imagen se comporta **como si fuera el propio programa**: `docker run mi-imagen OPCIONES` ≈ `nginx OPCIONES`.
+
+#### ⚠️ "No se puede sobrescribir"... casi
+
+El comentario del Dockerfile dice que `ENTRYPOINT` no se puede sobrescribir. Es verdad **con los argumentos normales**, pero sí se puede reemplazar a propósito con el flag **`--entrypoint`**:
+
+```bash
+docker run --rm --entrypoint ls ubuntu-with-python:v6 -al
+#               ──────────────                          ───
+#               nuevo programa                          sus argumentos (van DESPUÉS de la imagen)
+```
+
+```bash
+# Entrar con bash a una imagen que tiene ENTRYPOINT
+docker run -it --entrypoint bash ubuntu-with-python:v6
+```
+
+> 💡 La forma más simple de "mirar dentro" de un contenedor con `ENTRYPOINT` que **ya está corriendo** es `docker exec`, que no se ve afectado ni por `CMD` ni por `ENTRYPOINT`:
+> ```bash
+> docker run -d -p 8080:80 --name web-v6 ubuntu-with-python:v6
+> docker exec -it web-v6 bash
+> ```
+
+### `CMD` vs `ENTRYPOINT` (comparación)
+
+Con el mismo comando, `docker run IMAGEN ls -al`:
+
+```
+            CMD ["nginx","-g","daemon off;"]        ENTRYPOINT ["nginx","-g","daemon off;"]
+            (v5)                                     (v6)
+            ───────────────────────────────         ────────────────────────────────────────
+Se ejecuta:  ls -al                                  nginx -g "daemon off;" ls -al
+             (el CMD se REEMPLAZA)                   (los argumentos se AÑADEN)
+Resultado:   lista los archivos y termina            nginx: invalid option: "ls"
+```
+
+| | `CMD` | `ENTRYPOINT` |
+|---|---|---|
+| ¿Cuándo se ejecuta? | Al arrancar el contenedor (`docker run`) | Al arrancar el contenedor (`docker run`) |
+| `docker run IMAGEN algo` | `algo` **reemplaza** el `CMD` | `algo` se **añade** como argumentos al `ENTRYPOINT` |
+| ¿Cómo lo cambio? | Escribiendo otro comando después de la imagen | Con `--entrypoint PROGRAMA` |
+| Idea | "Haz esto **por defecto**, salvo que te diga otra cosa" | "Esta imagen **es** este programa" |
+| Uso típico | Imágenes de uso general (`ubuntu` → `bash`) | Imágenes que son una herramienta o un servicio fijo |
+| ¿Varios en el Dockerfile? | Solo vale el último | Solo vale el último |
+
+> 💡 **Cómo elegir:**
+> - ¿Quieres que el usuario pueda ejecutar fácilmente **otro comando**? → `CMD`.
+> - ¿La imagen debe ejecutar **siempre el mismo programa** y solo cambian sus opciones? → `ENTRYPOINT`.
+
+#### Combinarlos: `ENTRYPOINT` + `CMD`
+
+Cuando están los dos, **`ENTRYPOINT` es el programa** y **`CMD` son sus argumentos por defecto**, que puedes cambiar:
+
+```dockerfile
+ENTRYPOINT ["echo", "Hola"]
+CMD ["mundo"]
+```
+
+```bash
+docker run --rm mi-imagen           # Hola mundo    (ENTRYPOINT + CMD)
+docker run --rm mi-imagen Docker    # Hola Docker   ("Docker" reemplaza al CMD)
+```
+
+Aplicado a nuestro nginx, la versión más flexible sería:
+
+```dockerfile
+ENTRYPOINT ["nginx"]
+CMD ["-g", "daemon off;"]
+```
+
+- `docker run imagen` → `nginx -g "daemon off;"` (arranca el servidor)
+- `docker run imagen -T` → `nginx -T` (comprueba la configuración)
+
+### Forma *exec* `["..."]` vs forma *shell*
+
+`CMD` y `ENTRYPOINT` se pueden escribir de dos maneras:
+
+```dockerfile
+# Forma EXEC (recomendada): una lista JSON
+CMD ["nginx", "-g", "daemon off;"]
+
+# Forma SHELL: texto normal
+CMD nginx -g "daemon off;"
+```
+
+| | Forma exec `["a", "b"]` | Forma shell `a b` |
+|---|---|---|
+| Cómo se ejecuta | Directamente el programa | A través de `/bin/sh -c "..."` |
+| Variables `$NOMBRE` | ❌ **No** se sustituyen (`"$NOMBRE"` sale tal cual) | ✅ Se sustituyen |
+| Con `ENTRYPOINT` | Recibe los argumentos de `docker run` | ❌ **Ignora** los argumentos de `docker run` |
+| ¿Cuál usar? | ✅ Casi siempre | Solo si necesitas cosas del shell (`$VAR`, `&&`, `|`) |
+
+Lo comprobé con dos imágenes de prueba:
+
+| Dockerfile (con `ENV NOMBRE=curso`) | Salida de `docker run` |
+|-------------------------------------|------------------------|
+| `CMD echo "shell: $NOMBRE"` | `shell: curso` |
+| `CMD ["echo", "exec: $NOMBRE"]` | `exec: $NOMBRE` ← ¡sin sustituir! |
+
+> ⚠️ En la forma exec hay que usar **comillas dobles** `"`. Con comillas simples `'` Docker no la reconoce como lista JSON y la trata como forma shell.
 
 ---
 
@@ -510,11 +735,15 @@ Una imagen está hecha de **capas** apiladas, una por instrucción. Se construye
 
 ## 6. Usar mi imagen
 
-Se usa **igual que cualquier imagen** de Docker Hub:
+Se usa **igual que cualquier imagen** de Docker Hub. La forma de usarla depende de si tiene `CMD` o `ENTRYPOINT`.
+
+### Imagen sin `CMD` ni `ENTRYPOINT` propios (hasta la `v4`)
+
+Hereda el `CMD ["/bin/bash"]` de ubuntu, así que lo que escribas después de la imagen se ejecuta directamente:
 
 ```bash
 # Crear un contenedor con mi imagen y entrar en él
-docker run -it --name mi-python ubuntu-with-python bash
+docker run -it --name mi-python ubuntu-with-python:v4 bash
 
 # Gracias a WORKDIR, ya estás DENTRO de /app:
 root@...:/app# ls              ← main.py y el resto de archivos copiados
@@ -531,15 +760,33 @@ root@...:/app# exit
 O sin entrar, con un contenedor de "usar y tirar":
 
 ```bash
-docker run --rm ubuntu-with-python python3 main.py
+docker run --rm ubuntu-with-python:v4 python3 main.py
 # hola mundo
 ```
 
 Y también le puedes aplicar todo lo aprendido: `-dit`, `-v`, `--network`, `-e`...
 
 ```bash
-docker run -dit --name python-curso ubuntu-with-python
+docker run -dit --name python-curso ubuntu-with-python:v4
 docker exec python-curso python3 main.py     # exec también empieza en /app
+# hola mundo
+```
+
+### Imagen con `ENTRYPOINT` de nginx (`v6`)
+
+Ahora la imagen **es un servidor web**. Se usa como el nginx del [módulo 02](02-comandos-basicos.md):
+
+```bash
+docker run -d -p 8080:80 --name web-v6 ubuntu-with-python:v6
+curl localhost:8080                          # o abre http://localhost:8080 en el navegador
+docker exec -it web-v6 bash                  # entrar (exec no se ve afectado por ENTRYPOINT)
+docker exec web-v6 python3 main.py           # python sigue instalado
+```
+
+Para ejecutar otro programa en lugar de nginx, usa `--entrypoint`:
+
+```bash
+docker run --rm --entrypoint python3 ubuntu-with-python:v6 main.py
 # hola mundo
 ```
 
@@ -547,7 +794,7 @@ docker exec python-curso python3 main.py     # exec también empieza en /app
 >
 > Mientras desarrollas, puedes "tapar" la carpeta copiada con un bind mount de tu PC. Así ves los cambios sin reconstruir:
 > ```bash
-> docker run --rm -v "$(pwd)":/app ubuntu-with-python python3 main.py
+> docker run --rm -v "$(pwd)":/app ubuntu-with-python:v4 python3 main.py
 > ```
 > El volumen montado en `/app` **oculta** lo que `COPY` metió en esa carpeta y muestra tus archivos actuales.
 
@@ -558,13 +805,13 @@ docker exec python-curso python3 main.py     # exec también empieza en /app
 ```bash
 # 1. Escribir el Dockerfile
 # 2. Construir la imagen con una etiqueta nueva (desde la carpeta del Dockerfile)
-docker build -t ubuntu-with-python:v4 --build-arg="TEXT_EDITOR=vim" .
+docker build -t ubuntu-with-python:v6 .
 # 3. Comprobar que existe
 docker images ubuntu-with-python
 # 4. Crear un contenedor con ella (¡escribe la etiqueta!)
-docker run -it ubuntu-with-python:v4 bash
-docker run --rm ubuntu-with-python:v4 python3 main.py
-# 5. Si cambias el Dockerfile O tus archivos (main.py...), vuelve al paso 2 (con v5, v6...)
+docker run -d -p 8080:80 --name web-v6 ubuntu-with-python:v6     # arranca su ENTRYPOINT (nginx)
+docker exec -it web-v6 bash                                       # entrar a mirar
+# 5. Si cambias el Dockerfile O tus archivos (main.py...), vuelve al paso 2 (con v7, v8...)
 ```
 
 ---
@@ -579,6 +826,8 @@ docker run --rm ubuntu-with-python:v4 python3 main.py
 | `RUN comando` | Ejecuta un comando **al construir** la imagen; el resultado queda guardado en ella |
 | `COPY origen destino` | Copia archivos de tu PC (del contexto) a la imagen |
 | `WORKDIR /ruta` | Carpeta de trabajo para las instrucciones siguientes y donde arranca el contenedor |
+| `CMD ["prog", "arg"]` | Comando **por defecto** al arrancar el contenedor. Lo de después de la imagen en `docker run` **lo reemplaza** |
+| `ENTRYPOINT ["prog", "arg"]` | Programa **fijo** al arrancar. Lo de después de la imagen **se añade como argumentos**; se cambia con `--entrypoint` |
 | `# texto` | Comentario |
 
 Archivo relacionado: **`.dockerignore`**, la lista de archivos que `COPY` debe ignorar.
@@ -594,6 +843,10 @@ Archivo relacionado: **`.dockerignore`**, la lista de archivos que `COPY` debe i
 - `ENV` = variable que **se queda** en la imagen y en los contenedores. `ARG` = variable **solo del build**, que cambias con `--build-arg`. Las dos se usan con `$NOMBRE`.
 - No pongas contraseñas en `ARG`: se ven en `docker history`.
 - Etiqueta tus versiones (`-t imagen:v4`). `latest` **no** es "la más nueva", solo la etiqueta por defecto.
+- `RUN` se ejecuta al **construir**; `CMD` y `ENTRYPOINT`, al **arrancar** el contenedor (son su proceso principal).
+- `docker run IMAGEN ls -al`: con `CMD` → se ejecuta `ls -al` (**reemplaza**); con `ENTRYPOINT` → `nginx ... ls -al` (**se añade**). `ENTRYPOINT` se cambia con `--entrypoint`.
+- `ENTRYPOINT` + `CMD` juntos: programa fijo + argumentos por defecto.
+- Usa la forma exec `["prog", "arg"]`, con comillas dobles. Un servicio debe quedarse en **primer plano** (`daemon off;`) o el contenedor se apaga.
 - `COPY . /app` mete tus archivos en la imagen; es una **foto en el momento del build**, así que si los cambias hay que reconstruir.
 - `WORKDIR /app` es un `cd` permanente: el contenedor arranca ahí.
 - `.dockerignore` evita copiar lo que no hace falta (`.git`, `.env`...).

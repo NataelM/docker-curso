@@ -21,7 +21,7 @@ ARG TEXT_EDITOR=nano
 RUN apt-get update && apt-get install -y \ 
     python3 \
     curl \
-    $TEXT_EDITOR
+    nginx
 
 # esta directiva permite copiar archivos desde 
 # el host al contenedor
@@ -34,3 +34,13 @@ COPY . /app
 # y cuando se ejecute el contenedor, 
 # nos colocará dentro de /app
 WORKDIR /app
+
+# directiva para ejecutar un comando al momento de
+# iniciar el contenedor
+# CMD ["nginx", "-g", "daemon off;"]
+
+# directiva para ejecutar un comando al momento de
+# iniciar el contenedor
+# la diferencia con CMD es que ENTRYPOINT 
+# no se puede sobreescribir
+ENTRYPOINT ["nginx", "-g", "daemon off;"]

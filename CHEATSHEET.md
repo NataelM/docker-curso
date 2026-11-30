@@ -110,6 +110,22 @@ RUN apt-get update && apt-get install -y \
 COPY . /app
 # "cd" permanente: el contenedor arranca en /app
 WORKDIR /app
+# qué se ejecuta al ARRANCAR el contenedor (elige uno, o combínalos)
+# CMD ["nginx", "-g", "daemon off;"]
+ENTRYPOINT ["nginx", "-g", "daemon off;"]
+```
+
+**`CMD` vs `ENTRYPOINT`** con `docker run IMAGEN ls -al`:
+
+| | Se ejecuta | Cambiarlo |
+|---|---|---|
+| `CMD ["nginx","-g","daemon off;"]` | `ls -al` (**reemplaza** al CMD) | Escribe otro comando tras la imagen |
+| `ENTRYPOINT ["nginx","-g","daemon off;"]` | `nginx -g "daemon off;" ls -al` (**se añade**) | `docker run --entrypoint ls IMAGEN -al` |
+| `ENTRYPOINT ["nginx"]` + `CMD ["-g","daemon off;"]` | `nginx ls -al` (CMD = args por defecto) | Args tras la imagen reemplazan al CMD |
+
+```bash
+docker run --rm --entrypoint bash -it mi-imagen     # saltarse el ENTRYPOINT para entrar
+docker image inspect --format '{{json .Config.Cmd}} {{json .Config.Entrypoint}}' mi-imagen   # ver CMD/ENTRYPOINT
 ```
 
 ```bash
@@ -125,6 +141,8 @@ docker run --rm -v "$(pwd)":/app mi-imagen python3 main.py   # usar mis archivos
 | `RUN` | Comando al construir |
 | `COPY origen destino` | PC → imagen (foto en el build) |
 | `WORKDIR /ruta` | Carpeta de trabajo / de arranque |
+| `CMD ["prog","arg"]` | Comando por defecto al arrancar (se reemplaza) |
+| `ENTRYPOINT ["prog","arg"]` | Programa fijo al arrancar (los args se añaden; `--entrypoint` para cambiarlo) |
 | `.dockerignore` | Archivos que `COPY` ignora (`.git`, `.env`...) |
 
 > ⚠️ En un Dockerfile, `#` solo es comentario **al principio de la línea**.
@@ -145,5 +163,9 @@ docker run --rm -v "$(pwd)":/app mi-imagen python3 main.py   # usar mis archivos
 | Construí la `v4` pero `docker run mi-imagen` usa la versión vieja | Sin etiqueta se usa `:latest`, que **no** se actualiza sola | `docker run mi-imagen:v4` o `docker tag mi-imagen:v4 mi-imagen:latest` |
 | Variable del `ARG` vacía dentro del contenedor | `ARG` solo existe durante el build | Usa `ENV` si la necesitas al ejecutar |
 | El build se queda colgado preguntando la zona horaria, el país, etc. | Un paquete de apt pide datos | `ENV` o `ARG DEBIAN_FRONTEND=noninteractive` |
+| `nginx: invalid option: "ls"` | La imagen tiene `ENTRYPOINT`: tu comando se añadió como argumento | `docker run --entrypoint ls IMAGEN -al` o `docker exec` |
+| Mi imagen de nginx no arranca nginx al pasarle un comando | Tu comando **reemplazó** al `CMD` | No pongas nada después de la imagen |
+| El contenedor de un servicio se apaga solo | El servicio se fue a segundo plano (modo daemon) | Ejecútalo en primer plano: `nginx -g "daemon off;"` |
+| `$VARIABLE` sale tal cual en `CMD [...]` | La forma exec no usa shell | Forma shell o `["sh", "-c", "echo $VARIABLE"]` |
 | `python3: can't open file 'main.py'` | No estás en la carpeta correcta | Usa `WORKDIR /app` o la ruta completa `/app/main.py` |
 | `docker: unknown command` | Errores típicos: `docker ls`, `docker volumen`, `-IT` | `docker ps`, `docker volume`, `-it` |
