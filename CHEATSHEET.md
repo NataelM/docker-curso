@@ -149,6 +149,26 @@ docker run --rm -v "$(pwd)":/app mi-imagen python3 main.py   # usar mis archivos
 
 ---
 
+## 🐍 Dockerizar un script ([módulo 09](docs/09-dockerizar-script-python.md))
+
+```bash
+docker build -f Dockerfile.python -t ubuntu-with-python:v8 .   # -f = qué Dockerfile; . = contexto
+docker run --rm ubuntu-with-python:v8                          # ejecuta el script y se borra al terminar
+```
+
+```dockerfile
+FROM ubuntu:24.04
+RUN apt-get update && apt-get install -y python3
+WORKDIR /app
+COPY . .
+# sin esto: "permission denied"
+RUN chmod +x entrypoint.sh
+# forma exec: el script necesita "#!/bin/sh" en la 1.ª línea; recibe args en "$@"
+ENTRYPOINT ["./entrypoint.sh"]
+```
+
+---
+
 ## ⚠️ Errores comunes
 
 | Error / síntoma | Causa | Solución |
@@ -169,3 +189,7 @@ docker run --rm -v "$(pwd)":/app mi-imagen python3 main.py   # usar mis archivos
 | `$VARIABLE` sale tal cual en `CMD [...]` | La forma exec no usa shell | Forma shell o `["sh", "-c", "echo $VARIABLE"]` |
 | `python3: can't open file 'main.py'` | No estás en la carpeta correcta | Usa `WORKDIR /app` o la ruta completa `/app/main.py` |
 | `docker: unknown command` | Errores típicos: `docker ls`, `docker volumen`, `-IT` | `docker ps`, `docker volume`, `-it` |
+| `open Dockerfile: no such file or directory` | El Dockerfile tiene otro nombre | `docker build -f Dockerfile.python ...` |
+| `exec: "./entrypoint.sh": permission denied` | El script no es ejecutable | `RUN chmod +x entrypoint.sh` |
+| `exec ./entrypoint.sh: exec format error` | `ENTRYPOINT ["..."]` y el script no tiene shebang | `#!/bin/sh` en la primera línea |
+| Contenedor de un script en `Exited (0)` | Terminó su trabajo: es lo normal | Usa `--rm`; mira la salida con `docker logs` |

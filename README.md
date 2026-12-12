@@ -17,6 +17,7 @@ Si llevas mucho tiempo sin tocar Docker, empieza por la sección [¿Vuelves desp
 | 06 | [Volúmenes](docs/06-volumenes.md) | Persistir y compartir datos, `docker volume`, bind mounts |
 | 07 | [Redes](docs/07-redes.md) | `docker network`, drivers `bridge`, `host`, `none` |
 | 08 | [Imágenes y Dockerfile](docs/08-imagenes-y-dockerfile.md) | Crear tu primera imagen: `FROM`, `ENV`, `ARG`, `RUN`, `COPY`, `WORKDIR`, `.dockerignore`, `CMD` vs `ENTRYPOINT`, `docker build` y `--build-arg`, etiquetas de versión, capas y caché |
+| 09 | [Dockerizar un script de Python](docs/09-dockerizar-script-python.md) | `docker build -f`, varios Dockerfiles, `entrypoint.sh`, `chmod +x`, shebang, contenedores de tarea vs servicio |
 
 📄 **[CHEATSHEET.md](CHEATSHEET.md)**: todos los comandos del curso en una sola página.
 
@@ -29,8 +30,10 @@ docker-curso/
 ├── README.md          ← estás aquí (índice general)
 ├── CHEATSHEET.md      ← resumen rápido de comandos
 ├── docs/              ← la teoría, un archivo por módulo
-├── Dockerfile         ← mi primera imagen (módulo 08)
-└── main.py            ← script de prueba en Python
+├── Dockerfile         ← mi primera imagen: nginx (módulo 08)
+├── Dockerfile.python  ← imagen que ejecuta main.py (módulo 09)
+├── entrypoint.sh      ← script de arranque de Dockerfile.python
+└── main.py            ← script de Python
 ```
 
 ---
