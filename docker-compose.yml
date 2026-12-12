@@ -1,0 +1,19 @@
+# la version indica las reglas de sintaxis que se van 
+# a utilizar en el archivo docker-compose
+version: "3"
+
+services:
+  # El nombre del servicio es ubuntu y es asignado por el usuario
+  ubuntu:
+    # La imagen que se va a utilizar para crear el contenedor
+    image: ubuntu:latest
+    # El nombre que se le va a dar al contenedor (reemplaza el nombre cuando hacemos docker run -dit --name nombre_container ubuntu:latest)
+    container_name: ubuntu
+    # generar una terminal interactiva para el contenedor
+    tty: true
+
+  # se pueden agregar mas sevicios, solo es necesario agregar 
+  #un nombre de servicio en la misma identación
+  redis:
+    image: redis
+    container_name: redis

@@ -169,6 +169,42 @@ ENTRYPOINT ["./entrypoint.sh"]
 
 ---
 
+## 🧩 Docker Compose ([módulo 10](docs/10-docker-compose.md))
+
+```bash
+docker compose up -d                  # crear y arrancar todo (en la carpeta del .yml)
+docker compose ps                     # contenedores del proyecto (-a: también detenidos)
+docker compose exec SERVICIO bash     # entrar (usa el nombre del SERVICIO)
+docker compose logs -f SERVICIO       # logs en vivo
+docker compose stop | start | restart
+docker compose down                   # borrar contenedores + red (-v: también volúmenes)
+docker compose config                 # validar el YAML
+docker compose ls                     # todos los proyectos
+```
+
+```yaml
+services:
+  ubuntu:
+    image: ubuntu:latest
+    container_name: ubuntu
+    tty: true
+  redis:
+    image: redis
+```
+
+| `docker run` | Compose |
+|--------------|---------|
+| `--name` | `container_name:` |
+| `-p 8080:80` | `ports: ["8080:80"]` |
+| `-e` | `environment:` |
+| `-v` | `volumes:` |
+| `-t` / `-i` | `tty: true` / `stdin_open: true` |
+| `docker build -f X .` | `build: {context: ., dockerfile: X}` |
+
+> 💡 Red automática `<proyecto>_default`: los servicios se encuentran **por su nombre** (`redis`). `version:` es obsoleto: bórralo. El comando es `docker compose` (con espacio).
+
+---
+
 ## ⚠️ Errores comunes
 
 | Error / síntoma | Causa | Solución |
@@ -193,3 +229,6 @@ ENTRYPOINT ["./entrypoint.sh"]
 | `exec: "./entrypoint.sh": permission denied` | El script no es ejecutable | `RUN chmod +x entrypoint.sh` |
 | `exec ./entrypoint.sh: exec format error` | `ENTRYPOINT ["..."]` y el script no tiene shebang | `#!/bin/sh` en la primera línea |
 | Contenedor de un script en `Exited (0)` | Terminó su trabajo: es lo normal | Usa `--rm`; mira la salida con `docker logs` |
+| `the attribute version is obsolete` | `version:` ya no se usa en Compose | Borra esa línea |
+| `no configuration file provided: not found` | No hay `docker-compose.yml` en la carpeta (ni en las de arriba) | `cd` a la carpeta del proyecto |
+| `yaml: ... did not find expected key` | Sangría mal o tabuladores en el YAML | Solo espacios; `docker compose config` |
