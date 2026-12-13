@@ -161,7 +161,7 @@ FROM ubuntu:24.04
 RUN apt-get update && apt-get install -y python3
 WORKDIR /app
 COPY . .
-# sin esto: "permission denied"
+# chmod +x = dar permiso de ejecución (la "x"); sin esto: "permission denied"
 RUN chmod +x entrypoint.sh
 # forma exec: el script necesita "#!/bin/sh" en la 1.ª línea; recibe args en "$@"
 ENTRYPOINT ["./entrypoint.sh"]
@@ -227,6 +227,7 @@ services:
 | `docker: unknown command` | Errores típicos: `docker ls`, `docker volumen`, `-IT` | `docker ps`, `docker volume`, `-it` |
 | `open Dockerfile: no such file or directory` | El Dockerfile tiene otro nombre | `docker build -f Dockerfile.python ...` |
 | `exec: "./entrypoint.sh": permission denied` | El script no es ejecutable | `RUN chmod +x entrypoint.sh` |
+| `/bin/sh: 1: ./entrypoint.sh: Permission denied` | Lo mismo, con `ENTRYPOINT` en forma shell | `RUN chmod +x entrypoint.sh`, después del `COPY` |
 | `exec ./entrypoint.sh: exec format error` | `ENTRYPOINT ["..."]` y el script no tiene shebang | `#!/bin/sh` en la primera línea |
 | Contenedor de un script en `Exited (0)` | Terminó su trabajo: es lo normal | Usa `--rm`; mira la salida con `docker logs` |
 | `the attribute version is obsolete` | `version:` ya no se usa en Compose | Borra esa línea |

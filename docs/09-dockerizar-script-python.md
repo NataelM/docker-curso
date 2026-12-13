@@ -75,29 +75,83 @@ Todo esto ya lo vimos en el [módulo 08](08-imagenes-y-dockerfile.md). Lo nuevo 
 
 ### `RUN chmod +x entrypoint.sh`: permiso de ejecución
 
-En Linux, un archivo solo se puede ejecutar como programa (`./archivo`) si tiene **permiso de ejecución** (la `x`). Mira tu archivo en el PC:
+**En una frase:** *"durante el build, haz que `entrypoint.sh` se pueda ejecutar como un programa"*.
+
+#### Palabra por palabra
+
+| Parte | Significado |
+|-------|-------------|
+| `RUN` | Instrucción del Dockerfile: ejecuta un comando **durante el `docker build`** y guarda el resultado en la imagen. No se ejecuta al arrancar el contenedor |
+| `chmod` | Comando de Linux. Viene de *change mode* y sirve para **cambiar los permisos** de un archivo |
+| `+` | **Añadir** un permiso. Con `-` se quitaría: `chmod -x` |
+| `x` | El permiso de **ejecución** (*execute*) |
+| `entrypoint.sh` | El archivo al que se lo damos. Como antes pusimos `WORKDIR /app`, es `/app/entrypoint.sh` |
+
+#### ¿Qué son los permisos en Linux?
+
+En Linux cada archivo tiene **3 permisos posibles**:
+
+| Letra | Permiso | Permite... |
+|-------|---------|------------|
+| `r` | *read*, leer | ver el contenido (`cat archivo`) |
+| `w` | *write*, escribir | modificarlo |
+| `x` | *execute*, ejecutar | ejecutarlo como programa (`./archivo`) |
+
+Los ves con `ls -l`. Así está tu `entrypoint.sh` en el PC:
 
 ```bash
 ls -l entrypoint.sh
-# -rw-rw-r-- ... entrypoint.sh       ← no hay ninguna "x": NO es ejecutable
+# -rw-rw-r-- 1 jonat jonat ... entrypoint.sh
 ```
 
-`COPY` copia el archivo **con los mismos permisos**, así que dentro de la imagen tampoco sería ejecutable. `chmod +x` le añade la `x`:
+Cómo leer `-rw-rw-r--`:
+
+```
+-   rw-   rw-   r--
+│    │     │     └── otros usuarios: solo leer
+│    │     └──────── grupo:          leer y escribir
+│    └────────────── dueño (jonat):  leer y escribir
+└─────────────────── tipo: "-" = archivo normal ("d" = carpeta)
+```
+
+Un guion `-` significa "este permiso **no** lo tiene". Aquí **no hay ninguna `x`**, así que el archivo **no es ejecutable**: es solo texto.
+
+#### ¿Por qué hace falta en el Dockerfile?
+
+`COPY` mete el archivo en la imagen **con los mismos permisos** que tiene en tu PC, así que dentro de la imagen tampoco es ejecutable. `chmod +x` le añade la `x` (al dueño, al grupo y a otros). Lo comprobé poniendo un `ls -l` antes y después del `chmod` en un build de prueba:
+
+```
+-rw-rw-r-- 1 root root ... entrypoint.sh    ← antes del chmod
+-rwxrwxr-x 1 root root ... entrypoint.sh    ← después: cada grupo ganó su "x"
+```
+
+Y en tu imagen `v8` también se ve:
 
 ```bash
 docker run --rm --entrypoint ls ubuntu-with-python:v8 -l entrypoint.sh
-# -rwxrwxr-x ... entrypoint.sh       ← ahora sí tiene "x"
+# -rwxrwxr-x ... entrypoint.sh
 ```
 
-Sin ese `chmod`, el contenedor no arranca (lo comprobé con una imagen de prueba que usaba la forma exec):
+Sin ese `chmod`, el contenedor **no arranca**. Esto es lo que da cada forma de `ENTRYPOINT` (las probé con imágenes de prueba):
 
 ```
+# Forma shell (ENTRYPOINT ./entrypoint.sh), la que tú usas:
+/bin/sh: 1: ./entrypoint.sh: Permission denied
+
+# Forma exec (ENTRYPOINT ["./entrypoint.sh"]):
 exec: "./entrypoint.sh": permission denied
 ```
 
-> 💡 Alternativas que verás por ahí:
-> - Dar el permiso en tu PC antes del build: `chmod +x entrypoint.sh`. Git también guarda ese permiso.
-> - Hacerlo en el propio `COPY`: `COPY --chmod=755 entrypoint.sh /app/`
+> ⚠️ **Ojo con el orden:** el `chmod` tiene que ir **después** del `COPY`, porque antes el archivo todavía no existe en la imagen. Si lo pones antes, el build falla:
+> ```
+> chmod: cannot access 'entrypoint.sh': No such file or directory
+> ```
+
+> 💡 **¿Y si ejecuto el script con `sh entrypoint.sh`?** Entonces **no** hace falta la `x`. Quien se ejecuta es el programa `sh`, que solo necesita **leer** el archivo (`r`). Lo comprobé: `ENTRYPOINT ["sh", "entrypoint.sh"]` funciona sin `chmod`. La `x` solo es obligatoria cuando ejecutas el archivo directamente como programa, con `./entrypoint.sh`.
+
+> 💡 Otras formas de dar el permiso que verás por ahí:
+> - En tu PC, antes del build: `chmod +x entrypoint.sh`. Git también guarda ese permiso.
+> - En el propio `COPY`: `COPY --chmod=755 entrypoint.sh /app/`. El `755` es la forma numérica de `rwxr-xr-x`.
 
 ### `./entrypoint.sh`: ¿por qué el `./`?
 
