@@ -417,61 +417,7 @@ Luego aplica el cambio con `docker compose up -d`, que recrea `nginx`. Lo compro
 
 Todo comprobado en proyectos de prueba. Por ejemplo, con `external: false` la red `prueba-ext` se creó como `redtest_prueba-ext`.
 
-### 6.5 Tus comentarios del YAML, revisados
-
-| Tu comentario | ¿Correcto? | Explicación |
-|---------------|------------|-------------|
-| *"ports es un mapeo de puertos, el primer puerto es el del host y el segundo es el del contenedor"* | ✅ Sí | Exacto: `HOST:CONTENEDOR` |
-| *"aquí se manejan las redes, el contenedor tiene su propia red y el host tiene su propia red, para que se puedan comunicar se hace un mapeo de puertos"* | 🟡 A medias | Es verdad que el contenedor y tu PC están en redes separadas y que `ports:` abre una puerta entre ellos. Pero eso es **solo PC ↔ contenedor**. Las redes **entre contenedores** se manejan con `networks:`, no aquí |
-| *"si no se define una red, docker-compose crea una red por defecto con el nombre del proyecto y el nombre del servicio"* | 🟡 A medias | Crea **una sola** red para todo el proyecto: `docker-curso_default`. No lleva el nombre del servicio y la comparten todos los servicios sin `networks:` |
-| *"external significa que la red ya existe y no se va a crear una nueva red"* | ✅ Sí | Y tampoco la borra con `down` |
-| *"si se pone false se va a crear una nueva red"* | 🟡 A medias | Sí, pero se llamaría `docker-curso_docker-curso`, no `docker-curso` |
-
-Así quedaría tu archivo con los comentarios corregidos y `nginx` conectado a las dos redes (validado con `docker compose config`):
-
-```yaml
-services:
-  ubuntu:
-    image: ubuntu:latest
-    container_name: ubuntu
-    # equivale a -t: sin terminal, bash termina y el contenedor se apaga
-    tty: true
-
-  nginx:
-    image: nginx
-    container_name: nginx
-    # ports = puertas de TU PC hacia el contenedor ("HOST:CONTENEDOR")
-    # solo sirven para entrar desde fuera (navegador), NO para hablar entre contenedores
-    ports:
-      - "80:80"
-      - "443:443"
-    # networks = a qué redes se conecta este contenedor (para hablar con otros contenedores)
-    # al escribir esta lista, nginx va SOLO a estas redes, por eso incluimos "default"
-    networks:
-      # la red del proyecto (docker-curso_default), donde están ubuntu y redis
-      - default
-      # la red externa declarada abajo
-      - docker-curso
-
-  redis:
-    image: redis
-    container_name: redis
-    # solo hace falta para conectarse a Redis desde TU PC; ubuntu lo usa como redis:6379 sin esto
-    ports:
-      - "6379:6379"
-
-# declaración de las redes que usan los servicios
-# (la red "default" no se declara: Compose la crea siempre como <proyecto>_default)
-networks:
-  docker-curso:
-    # la red ya existe (docker network create docker-curso): Compose no la crea ni la borra
-    # sin external, Compose crearía otra red llamada docker-curso_docker-curso
-    external: true
-```
-
-(Le quité `version: "3"` porque está obsoleto: ver "`version` está obsoleto" en la sección 3).
-
-### 6.6 Pruébalo tú mismo
+### 6.5 Pruébalo tú mismo
 
 Ejecuta esto en la carpeta `docker-curso`. Las salidas son las que obtuve con la réplica de tu proyecto:
 
@@ -499,7 +445,7 @@ docker run --rm --network docker-curso redis redis-cli -h redis ping
 - **`getent hosts X`** significa "dime la IP de `X`". Si no imprime nada, ese nombre **no existe** en la red del contenedor.
 - En el 4 y el 5, `--network` ([módulo 07](07-redes.md)) mete un contenedor temporal en una red concreta. `redis-cli -h redis ping` intenta conectarse al host `redis` y, si lo consigue, Redis responde `PONG`.
 
-### 6.7 Resumen de puertos y redes
+### 6.6 Resumen de puertos y redes
 
 | Quiero... | Escribo |
 |-----------|---------|
