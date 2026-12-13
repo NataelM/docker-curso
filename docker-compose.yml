@@ -48,7 +48,7 @@ services:
       - "db-data:/var/lib/mysql"
 
 volumes:
-  # aqui van los nombres de los volúmenes que se van a utilizar, si no se define un volumen, docker-compose crea un volumen por defecto
+  # aqui van los nombres de los volúmenes que se van a utilizar
   # en este caso el volumen se llama "db-data" y se va a crear un volumen llamado "db-data" en docker
   db-data:
 

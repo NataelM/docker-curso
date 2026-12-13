@@ -418,58 +418,6 @@ docker volume rm 74150dd241da5ad0d8c757ea7683cbcc4210e821a1f6263abfe47f01111f75e
 > 💡 **Moraleja:** con imágenes de bases de datos, **monta siempre un volumen con nombre** en su carpeta de datos. Así sabes dónde están tus datos y no se acumulan volúmenes anónimos.
 
 ---
-
-## 8. Tus comentarios del YAML, revisados
-
-| Tu comentario | ¿Correcto? | Explicación |
-|---------------|------------|-------------|
-| *"volumen administrado por mi (archivos propios)"* | ✅ Sí | En Docker se llama **bind mount** |
-| *"volumes = carpetas compartidas entre el contenedor y la PC"* | 🟡 A medias | Carpetas **o archivos sueltos**, como tu `main.py` |
-| *"el primer valor es la ruta de la carpeta en la PC, el segundo... en el contenedor"* | ✅ Sí | `PC:CONTENEDOR`, el mismo orden que en `ports:` |
-| *"los volúmenes de docker son administrados por docker... aunque se borre el contenedor, los datos se mantienen"* | ✅ Sí | Y lo comprobaste con `down`. Solo `down -v` los borra |
-| *"el primer valor es el nombre del volumen, el segundo... la ruta en el contenedor"* | ✅ Sí | |
-| *"se va a crear un volumen llamado db-data en docker"* | 🟡 A medias | Se llama **`docker-curso_db-data`** (`<proyecto>_<volumen>`) |
-| *"si no se define un volumen, docker-compose crea un volumen por defecto"* | ❌ No | No hay volumen por defecto. Si no lo declaras: `refers to undefined volume` |
-
-Así quedaría la parte de volúmenes con los comentarios corregidos y MySQL funcionando (validado con `docker compose config`):
-
-```yaml
-services:
-  ubuntu:
-    image: ubuntu:latest
-    container_name: ubuntu
-    tty: true
-    # bind mount (administrado por mí): "RUTA_EN_MI_PC:RUTA_EN_EL_CONTENEDOR"
-    # puede ser un archivo o una carpeta; ./ = la carpeta de este docker-compose.yml
-    # es el MISMO archivo (no una copia): los cambios se ven al momento
-    volumes:
-      - "./main.py:/main.py"
-
-  mysql:
-    image: mysql
-    container_name: mysql
-    ports:
-      - "3312:3306"
-    # sin contraseña, MySQL no arranca; el valor se lee del archivo .env (que no se sube a git)
-    environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-    # volumen de Docker (administrado por Docker): "NOMBRE_DEL_VOLUMEN:RUTA_EN_EL_CONTENEDOR"
-    # /var/lib/mysql es donde MySQL guarda sus datos; sobreviven a "down" (solo "down -v" los borra)
-    volumes:
-      - "db-data:/var/lib/mysql"
-
-# declaración de los volúmenes de Docker (obligatoria: no hay volumen "por defecto")
-# Compose crea el volumen con el nombre <proyecto>_<volumen> → docker-curso_db-data
-volumes:
-  db-data:
-```
-
-Para que funcione, crea el archivo `.env` junto al `docker-compose.yml` con `MYSQL_ROOT_PASSWORD=tu_contraseña`.
-
-> ⚠️ Como el volumen `docker-curso_db-data` ya existe (vacío), MySQL lo inicializará en el primer `up` con contraseña. La contraseña **solo se aplica la primera vez**: cuando el volumen ya tiene una base de datos, cambiar `MYSQL_ROOT_PASSWORD` **no** cambia la contraseña. Para empezar de cero: `docker compose down -v`.
-
----
-
 ## ⚠️ Errores comunes
 
 | Error / síntoma | Causa | Solución |
