@@ -213,7 +213,9 @@ networks:
 | `--network red` | `networks: [red]` en el servicio + `networks:` en la raíz |
 | `docker build -f X .` | `build: {context: ., dockerfile: X}` |
 
-> 💡 Red automática `<proyecto>_default`: los servicios se encuentran **por su nombre** (`redis`). Un servicio **con** `networks:` sale de `default`. `ports:` es para el host; entre contenedores no hace falta. Red nueva declarada en el archivo = `<proyecto>_<red>` (o `name:` para fijarlo). `version:` es obsoleto: bórralo. El comando es `docker compose` (con espacio).
+> 🔑 **`ports:` = tu PC → contenedor** (entrar desde el navegador). **`networks:` = contenedor ↔ contenedor** (estar en el mismo "pasillo"). Entre contenedores de la misma red **no** hace falta `ports:`.
+
+> 💡 Red automática `<proyecto>_default`: los servicios se encuentran **por su nombre** (`redis`). Un servicio **con** `networks:` sale de `default`. Red nueva declarada en el archivo = `<proyecto>_<red>` (o `name:` para fijarlo). `version:` es obsoleto: bórralo. El comando es `docker compose` (con espacio).
 
 ---
 
