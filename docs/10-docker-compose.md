@@ -1,6 +1,6 @@
 # 10 · Docker Compose
 
-[⬅ Anterior: Dockerizar un script de Python](09-dockerizar-script-python.md) · [Índice](../README.md)
+[⬅ Anterior: Dockerizar un script de Python](09-dockerizar-script-python.md) · [Índice](../README.md) · [Siguiente: Volúmenes en Docker Compose ➡](11-volumenes-en-docker-compose.md)
 
 ---
 
@@ -506,7 +506,7 @@ volumes:
 
 > 💡 Pon los puertos **entre comillas** (`"3309:3306"`). Sin ellas, YAML puede malinterpretar algunos números con `:`.
 
-> 🚧 *Iremos ampliando este módulo a medida que avance el curso (volúmenes, `build`, `depends_on`...).*
+> ➡️ Los volúmenes en Compose (bind mounts, volúmenes con nombre y qué borra `down`) se explican en el [módulo 11](11-volumenes-en-docker-compose.md).
 
 ---
 

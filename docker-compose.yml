@@ -1,7 +1,3 @@
-# la version indica las reglas de sintaxis que se van 
-# a utilizar en el archivo docker-compose
-version: "3"
-
 services:
   # El nombre del servicio es ubuntu y es asignado por el usuario
   ubuntu:
@@ -11,6 +7,11 @@ services:
     container_name: ubuntu
     # generar una terminal interactiva para el contenedor
     tty: true
+    # volumen administrado por mi (archivos propios)
+    # volumes = carpetas compartidas entre el contenedor y la PC, se puede usar para compartir archivos entre el contenedor y la PC
+    # el primer valor es la ruta de la carpeta en la PC, ":" el segundo valor es la ruta de la carpeta en el contenedor
+    volumes:
+      - "./main.py:/main.py"
 
   nginx:
     image: nginx
@@ -34,6 +35,23 @@ services:
     ports:
       - "6379:6379"
 
+  mysql:
+    image: mysql
+    container_name: mysql
+    ports:
+      - "3312:3306"
+    # volumens administrados por docker (volúmenes de docker)
+    # los volúmenes de docker son administrados por docker, se pueden usar para guardar datos de manera persistente, aunque se borre el contenedor, los datos se mantienen
+    # el primer valor es el nombre del volumen, ":" el segundo valor es la ruta de la carpeta en el contenedor
+    # en este caso el volumen se llama "db-data" que fue establecido en el bloque de volumes, y se va a crear un volumen llamado "db-data" en docker
+    volumes:
+      - "db-data:/var/lib/mysql"
+
+volumes:
+  # aqui van los nombres de los volúmenes que se van a utilizar, si no se define un volumen, docker-compose crea un volumen por defecto
+  # en este caso el volumen se llama "db-data" y se va a crear un volumen llamado "db-data" en docker
+  db-data:
+
 # se pueden agregar redes
 networks:
   # aqui va el nombre de la red que se va a utilizar,
@@ -42,5 +60,7 @@ networks:
   docker-curso:
     # external significa que la red ya existe y no se va a crear una nueva red, si se pone false se va a crear una nueva red
     external: true
+
+
 
       

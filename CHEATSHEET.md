@@ -217,6 +217,33 @@ networks:
 
 > 💡 Red automática `<proyecto>_default`: los servicios se encuentran **por su nombre** (`redis`). Un servicio **con** `networks:` sale de `default`. Red nueva declarada en el archivo = `<proyecto>_<red>` (o `name:` para fijarlo). `version:` es obsoleto: bórralo. El comando es `docker compose` (con espacio).
 
+### 💾 Volúmenes en Compose ([módulo 11](docs/11-volumenes-en-docker-compose.md))
+
+```yaml
+services:
+  ubuntu:
+    volumes:
+      - "./main.py:/main.py"          # bind mount (administrado por ti): empieza por ./ o /
+  mysql:
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}   # sale del archivo .env (no se sube a git)
+    volumes:
+      - "db-data:/var/lib/mysql"      # volumen de Docker: un NOMBRE → declararlo abajo
+volumes:
+  db-data:                            # se crea como <proyecto>_db-data
+```
+
+| Comando | Contenedores | Red default | Volúmenes con nombre |
+|---------|--------------|-------------|----------------------|
+| `docker compose stop` | se detienen | se queda | se quedan |
+| `docker compose down` | se borran | se borra | ✅ **se quedan** |
+| `docker compose down -v` | se borran | se borra | 🚨 **se borran** |
+
+```bash
+docker run --rm -v VOLUMEN:/datos:ro alpine ls -A /datos   # mirar dentro de un volumen
+docker volume rm ID                                        # borrar un volumen anónimo huérfano
+```
+
 ---
 
 ## ⚠️ Errores comunes
@@ -250,3 +277,7 @@ networks:
 | `network X declared as external, but could not be found` | `external: true` y la red no existe | `docker network create X` |
 | `port is already allocated` | Ese puerto del host ya lo usa otro contenedor | Otro puerto de host (`"8080:80"`) |
 | Un servicio no encuentra a otro por nombre | Están en redes distintas (`networks:` lo sacó de `default`) | Añade `- default` o una red común |
+| `mysql` en `Exited (1)`: `password option is not specified` | MySQL sin contraseña | `environment: MYSQL_ROOT_PASSWORD` (mejor desde `.env`) |
+| `refers to undefined volume X` | Volumen usado pero no declarado en la raíz | `volumes: X:` al final del archivo |
+| `external volume "X" not found` | `external: true` y el volumen no existe | `docker volume create X` |
+| Carpeta vacía de root con nombre de archivo en el proyecto | Ruta del bind mount mal escrita | Corrige la ruta; `sudo rm -r` la carpeta |

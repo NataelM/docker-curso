@@ -19,6 +19,7 @@ Si llevas mucho tiempo sin tocar Docker, empieza por la sección [¿Vuelves desp
 | 08 | [Imágenes y Dockerfile](docs/08-imagenes-y-dockerfile.md) | Crear tu primera imagen: `FROM`, `ENV`, `ARG`, `RUN`, `COPY`, `WORKDIR`, `.dockerignore`, `CMD` vs `ENTRYPOINT`, `docker build` y `--build-arg`, etiquetas de versión, capas y caché |
 | 09 | [Dockerizar un script de Python](docs/09-dockerizar-script-python.md) | `docker build -f`, varios Dockerfiles, `entrypoint.sh`, `chmod +x`, shebang, contenedores de tarea vs servicio |
 | 10 | [Docker Compose](docs/10-docker-compose.md) | `docker-compose.yml`, YAML, `services`, `image`, `container_name`, `tty`, `docker compose up/ps/exec/logs/down`, red y DNS automáticos, `ports`, `networks` y redes `external` |
+| 11 | [Volúmenes en Docker Compose](docs/11-volumenes-en-docker-compose.md) | Bind mounts (`./archivo:/ruta`) vs volúmenes con nombre, declarar `volumes:`, qué borra `down` vs `down -v`, volúmenes anónimos, MySQL con `environment` y `.env` |
 
 📄 **[CHEATSHEET.md](CHEATSHEET.md)**: todos los comandos del curso en una sola página.
 
@@ -31,7 +32,7 @@ docker-curso/
 ├── README.md          ← estás aquí (índice general)
 ├── CHEATSHEET.md      ← resumen rápido de comandos
 ├── docs/              ← la teoría, un archivo por módulo
-├── docker-compose.yml ← servicios ubuntu + nginx + redis, red externa (módulo 10)
+├── docker-compose.yml ← servicios ubuntu + nginx + redis + mysql, red externa y volúmenes (módulos 10 y 11)
 ├── Dockerfile         ← mi primera imagen: nginx (módulo 08)
 ├── Dockerfile.python  ← imagen que ejecuta main.py (módulo 09)
 ├── entrypoint.sh      ← script de arranque de Dockerfile.python
