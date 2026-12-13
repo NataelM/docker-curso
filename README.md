@@ -18,7 +18,7 @@ Si llevas mucho tiempo sin tocar Docker, empieza por la sección [¿Vuelves desp
 | 07 | [Redes](docs/07-redes.md) | `docker network`, drivers `bridge`, `host`, `none` |
 | 08 | [Imágenes y Dockerfile](docs/08-imagenes-y-dockerfile.md) | Crear tu primera imagen: `FROM`, `ENV`, `ARG`, `RUN`, `COPY`, `WORKDIR`, `.dockerignore`, `CMD` vs `ENTRYPOINT`, `docker build` y `--build-arg`, etiquetas de versión, capas y caché |
 | 09 | [Dockerizar un script de Python](docs/09-dockerizar-script-python.md) | `docker build -f`, varios Dockerfiles, `entrypoint.sh`, `chmod +x`, shebang, contenedores de tarea vs servicio |
-| 10 | [Docker Compose](docs/10-docker-compose.md) | `docker-compose.yml`, YAML, `services`, `image`, `container_name`, `tty`, `docker compose up/ps/exec/logs/down`, red y DNS automáticos |
+| 10 | [Docker Compose](docs/10-docker-compose.md) | `docker-compose.yml`, YAML, `services`, `image`, `container_name`, `tty`, `docker compose up/ps/exec/logs/down`, red y DNS automáticos, `ports`, `networks` y redes `external` |
 
 📄 **[CHEATSHEET.md](CHEATSHEET.md)**: todos los comandos del curso en una sola página.
 
@@ -31,7 +31,7 @@ docker-curso/
 ├── README.md          ← estás aquí (índice general)
 ├── CHEATSHEET.md      ← resumen rápido de comandos
 ├── docs/              ← la teoría, un archivo por módulo
-├── docker-compose.yml ← servicios ubuntu + redis (módulo 10)
+├── docker-compose.yml ← servicios ubuntu + nginx + redis, red externa (módulo 10)
 ├── Dockerfile         ← mi primera imagen: nginx (módulo 08)
 ├── Dockerfile.python  ← imagen que ejecuta main.py (módulo 09)
 ├── entrypoint.sh      ← script de arranque de Dockerfile.python

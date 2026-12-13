@@ -188,8 +188,19 @@ services:
     image: ubuntu:latest
     container_name: ubuntu
     tty: true
+  nginx:
+    image: nginx
+    ports:
+      - "80:80"            # HOST:CONTENEDOR (para entrar desde tu PC)
+    networks:
+      - default            # sin esto, nginx deja de ver a ubuntu/redis
+      - docker-curso
   redis:
     image: redis
+
+networks:
+  docker-curso:
+    external: true         # ya existe (docker network create); Compose no la crea ni la borra
 ```
 
 | `docker run` | Compose |
@@ -199,9 +210,10 @@ services:
 | `-e` | `environment:` |
 | `-v` | `volumes:` |
 | `-t` / `-i` | `tty: true` / `stdin_open: true` |
+| `--network red` | `networks: [red]` en el servicio + `networks:` en la raíz |
 | `docker build -f X .` | `build: {context: ., dockerfile: X}` |
 
-> 💡 Red automática `<proyecto>_default`: los servicios se encuentran **por su nombre** (`redis`). `version:` es obsoleto: bórralo. El comando es `docker compose` (con espacio).
+> 💡 Red automática `<proyecto>_default`: los servicios se encuentran **por su nombre** (`redis`). Un servicio **con** `networks:` sale de `default`. `ports:` es para el host; entre contenedores no hace falta. Red nueva declarada en el archivo = `<proyecto>_<red>` (o `name:` para fijarlo). `version:` es obsoleto: bórralo. El comando es `docker compose` (con espacio).
 
 ---
 
@@ -233,3 +245,6 @@ services:
 | `the attribute version is obsolete` | `version:` ya no se usa en Compose | Borra esa línea |
 | `no configuration file provided: not found` | No hay `docker-compose.yml` en la carpeta (ni en las de arriba) | `cd` a la carpeta del proyecto |
 | `yaml: ... did not find expected key` | Sangría mal o tabuladores en el YAML | Solo espacios; `docker compose config` |
+| `network X declared as external, but could not be found` | `external: true` y la red no existe | `docker network create X` |
+| `port is already allocated` | Ese puerto del host ya lo usa otro contenedor | Otro puerto de host (`"8080:80"`) |
+| Un servicio no encuentra a otro por nombre | Están en redes distintas (`networks:` lo sacó de `default`) | Añade `- default` o una red común |

@@ -76,12 +76,39 @@ services:
     # generar una terminal interactiva para el contenedor
     tty: true
 
+  nginx:
+    image: nginx
+    container_name: nginx
+    #ports es un mapeo de puertos, el primer puerto es el del host y el segundo es el del contenedor
+    # aqu se manejan las redes, el contenedor tiene su propia red y el host tiene su propia red, para que se puedan comunicar se hace un mapeo de puertos
+    ports:
+      - "80:80"
+      - "443:443"
+    networks:
+      # el nombre de esta red es el que se define en el bloque networks, si no se define una red, docker-compose crea una red por defecto
+      # con el nombre del proyecto y el nombre del servicio
+      # en este caso docker-curso es el nombre de la red que se define/usa abajo en el bloque de networks
+      - docker-curso
+
   # se pueden agregar mas sevicios, solo es necesario agregar
   #un nombre de servicio en la misma identación
   redis:
     image: redis
     container_name: redis
+    ports:
+      - "6379:6379"
+
+# se pueden agregar redes
+networks:
+  # aqui va el nombre de la red que se va a utilizar,
+  # se puede asignar una red ya existente dentro de docker (docker network ls)
+  # en este caso docker-curso es una red ya existente en nuestro docker
+  docker-curso:
+    # external significa que la red ya existe y no se va a crear una nueva red, si se pone false se va a crear una nueva red
+    external: true
 ```
+
+> 💡 Los puertos (`ports:`) y las redes (`networks:`) se explican en la [sección 6](#6-redes-en-docker-compose-).
 
 ### Línea por línea
 
@@ -89,15 +116,21 @@ services:
 |-------|----------|-----------------------------|
 | `version: "3"` | Versión del formato. **Ya no se usa** (ver abajo) | — |
 | `services:` | Lista de **servicios** (contenedores) del proyecto | — |
-| `ubuntu:` / `redis:` | **Nombre del servicio**. Lo eliges tú | — |
+| `ubuntu:` / `nginx:` / `redis:` | **Nombre del servicio**. Lo eliges tú | — |
 | `image: ubuntu:latest` | Imagen de la que se crea el contenedor | `docker run ubuntu:latest` |
 | `container_name: ubuntu` | Nombre del contenedor | `--name ubuntu` |
 | `tty: true` | Le da una terminal (pseudo-TTY) al contenedor | `-t` |
+| `ports: - "80:80"` | Publica un puerto: `HOST:CONTENEDOR` | `-p 80:80` |
+| `networks: - docker-curso` (dentro del servicio) | A qué red(es) se conecta **este** servicio | `--network docker-curso` |
+| `networks:` (al final, sin sangría) | **Declara** las redes que usa el archivo | `docker network create` |
+| `external: true` | La red **ya existe**: Compose no la crea, solo la usa | — |
 
-Así, el servicio `ubuntu` equivale aproximadamente a:
+Así, cada servicio equivale aproximadamente a:
 
 ```bash
 docker run -d -t --name ubuntu ubuntu:latest
+docker run -d --name nginx -p 80:80 -p 443:443 --network docker-curso nginx
+docker run -d --name redis -p 6379:6379 redis
 ```
 
 ### ¿Servicio o contenedor?
@@ -135,7 +168,7 @@ prueba-tmp-sin-tty-1   Exited (0) 2 seconds ago   ← sin tty, se apaga
 | `-i` | `stdin_open: true` |
 | `-it` | Las dos |
 
-> 💡 `redis` **no necesita** `tty`, porque es un **servicio** que se queda corriendo por sí solo (como nginx o MySQL).
+> 💡 `nginx` y `redis` **no necesitan** `tty`, porque son **servicios** que se quedan corriendo por sí solos (como MySQL).
 
 ### ¿Qué es Redis?
 
@@ -218,6 +251,8 @@ docker compose exec ubuntu getent hosts redis
 (En la prueba con alpine: `con-tty` encontró a `otro` → `172.20.0.2  otro`).
 
 > 💡 **No necesitas `docker network create` ni `--network`**: Compose lo hace solo. Desde `ubuntu`, una aplicación se conectaría a Redis con el host **`redis`** y el puerto **6379**, sin `ports:`.
+>
+> ⚠️ Esto vale para los servicios que **no** tienen `networks:`. En cuanto un servicio lleva su propio `networks:`, deja de estar en `_default` (ver [sección 6](#6-redes-en-docker-compose-)).
 
 ### Nombres de los contenedores
 
@@ -239,7 +274,148 @@ docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' 
 
 ---
 
-## 6. Equivalencias con todo lo aprendido
+## 6. Redes en Docker Compose 🌐
+
+Repaso rápido del [módulo 07](07-redes.md): una **red** es como un "cuarto" donde los contenedores se pueden hablar. Los que están en el **mismo cuarto** se encuentran por su nombre; los que están en cuartos distintos **no se ven**.
+
+### 6.1 `ports:` NO es lo mismo que `networks:`
+
+Son dos cosas distintas, y en tus comentarios están un poco mezcladas:
+
+| | `ports:` | `networks:` |
+|---|---|---|
+| ¿Para qué? | Que **tu PC** (o tu navegador) entre al contenedor | Que **los contenedores** se hablen **entre ellos** |
+| Ejemplo | `http://localhost:80` abre el nginx | Desde `ubuntu`, conectarse a `redis:6379` |
+| Equivale a | `-p 80:80` | `--network docker-curso` |
+
+> ⚠️ **Ojo con tu comentario** *"para que se puedan comunicar se hace un mapeo de puertos"*: el mapeo de puertos es para comunicar **el host con el contenedor**. Entre contenedores de la **misma red** **no hace falta `ports:`**: se hablan directamente por el puerto interno. `ubuntu` puede usar `redis:6379` aunque quites el `ports:` de redis.
+>
+> Publica un puerto solo si necesitas entrar **desde fuera** (navegador, una app de tu PC...).
+
+Tus puertos ahora mismo:
+
+```bash
+docker port nginx
+# 80/tcp -> 0.0.0.0:80
+# 443/tcp -> 0.0.0.0:443
+```
+
+- **`80:80`** funciona: `curl http://localhost` devuelve la página de bienvenida de nginx (`HTTP 200`).
+- **`443:443`** está publicado, pero **nadie responde**: la configuración por defecto de la imagen `nginx` solo escucha en el **80** (`listen 80;`). El 443 es para HTTPS y necesita certificados y configuración extra. No hace daño, pero de momento no sirve.
+
+> ⚠️ Un puerto del **host** solo lo puede usar **un contenedor a la vez**. Si otro contenedor ya tiene el `80`, `up` falla con `Bind for 0.0.0.0:80 failed: port is already allocated`. Lo comprobé con dos servicios en el mismo puerto.
+
+### 6.2 Las dos partes de `networks:`
+
+`networks:` aparece en **dos sitios** del archivo, y cada uno hace una cosa:
+
+```yaml
+services:
+  nginx:
+    networks:            # ① DENTRO del servicio: "conecta ESTE servicio a..."
+      - docker-curso
+
+networks:                # ② EN LA RAÍZ (sin sangría): "estas son las redes del archivo"
+  docker-curso:
+    external: true
+```
+
+| Dónde | Qué hace | Parecido a... |
+|-------|----------|---------------|
+| ① Dentro de un servicio | Lista las redes a las que se conecta ese contenedor | `docker run --network ...` |
+| ② En la raíz | **Declara** cada red y cómo es | `docker network create ...` |
+
+Toda red que uses en ① tiene que estar declarada en ②. La única excepción es `default`.
+
+### 6.3 `external: true`: usar una red que ya existe
+
+La red `docker-curso` **la creaste tú** en el [módulo 07](07-redes.md) con `docker network create docker-curso`. Con `external: true` le dices a Compose:
+
+> "Esta red **ya existe** fuera de este archivo. **No la crees ni la borres**: solo conecta los contenedores a ella."
+
+Lo comprobé en un proyecto de prueba:
+
+- `docker compose down` borra las redes del proyecto, pero **deja intacta la red externa**.
+- Si la red externa **no existe**, `up` falla:
+  ```
+  network docker-curso declared as external, but could not be found
+  ```
+  Solución: `docker network create docker-curso`.
+
+**¿Para qué sirve?** Para conectar contenedores de este proyecto con contenedores que **no** son de este proyecto: otros creados con `docker run --network docker-curso` u otro proyecto de Compose.
+
+> ⚠️ **Ojo con tu comentario** *"si se pone false se va a crear una nueva red"*: es correcto, pero la red nueva **no** se llama `docker-curso`. Compose le pone delante el nombre del proyecto: **`docker-curso_docker-curso`**. Lo comprobé: con `external: false`, la red `prueba-ext` se creó como `redtest_prueba-ext`.
+>
+> Además, `external: false` es el **valor por defecto**, así que no hace falta escribirlo. Si quieres que Compose cree la red con un nombre exacto, usa `name:`:
+> ```yaml
+> networks:
+>   fija:
+>     name: mi-red-fija     # se crea como "mi-red-fija", sin prefijo
+> ```
+
+### 6.4 ⭐ Qué redes tiene cada servicio (lo más importante)
+
+> ⚠️ **Ojo con tu comentario** *"si no se define una red, docker-compose crea una red por defecto con el nombre del proyecto y el nombre del servicio"*: Compose crea **una sola** red para **todo el proyecto**, no una por servicio. Se llama **`<proyecto>_default`** (`docker-curso_default`), sin el nombre del servicio, y a ella van **todos** los servicios que no tienen `networks:`.
+
+La regla clave:
+
+> 🔑 Un servicio **sin** `networks:` va a `default`. Un servicio **con** `networks:` va **solo** a las redes de su lista y **deja de estar en `default`**.
+
+Así está tu proyecto **ahora mismo** (comprobado con `docker network inspect`):
+
+```
+┌───── red docker-curso_default ─────┐      ┌──── red docker-curso (externa) ────┐
+│                                    │      │                                    │
+│   ubuntu  ◄────────►  redis        │  ✖   │   nginx                            │
+│                                    │      │                                    │
+└────────────────────────────────────┘      └────────────────────────────────────┘
+```
+
+```bash
+docker network inspect docker-curso_default --format '{{range .Containers}}{{.Name}} {{end}}'
+# ubuntu redis
+docker network inspect docker-curso --format '{{range .Containers}}{{.Name}} {{end}}'
+# nginx
+```
+
+**Consecuencia:** `ubuntu` y `redis` se ven entre sí, pero **ninguno de los dos puede hablar con `nginx`**, ni por nombre ni por IP. Están en cuartos distintos.
+
+Lo comprobé en un proyecto de prueba con 4 servicios alpine:
+
+| Servicio | `networks:` en el archivo | Redes reales | ¿A quién encuentra por nombre? |
+|----------|---------------------------|--------------|--------------------------------|
+| `normal` | *(nada)* | `redtest_default` | solo a `ambas` |
+| `solo-ext` | `- prueba-ext` | `prueba-ext` | solo a `ambas` |
+| `ambas` | `- default` y `- prueba-ext` | las dos | a todos los de las dos redes |
+| `propia` | `- interna` (sin `external`) | `redtest_interna` | a nadie (está sola) |
+
+Desde `normal`: `solo-ext: NO resuelve`. Y por IP tampoco: un `ping` dio `100% packet loss`.
+
+**Si quieres que `nginx` esté en las dos redes**, añade `default` a su lista, como el servicio `ambas` de la prueba:
+
+```yaml
+  nginx:
+    networks:
+      - default          # para ver a ubuntu y redis
+      - docker-curso     # para ver a los contenedores de fuera del proyecto
+```
+
+`default` no hace falta declararla en la raíz: siempre existe. Luego aplica el cambio con `docker compose up -d`, que recrea `nginx`.
+
+### 6.5 Resumen de redes
+
+| Quiero... | Escribo |
+|-----------|---------|
+| Que todos los servicios se vean (lo normal) | Nada: todos van a `<proyecto>_default` |
+| Usar una red creada con `docker network create` | `networks:` en el servicio + `external: true` en la raíz |
+| Que Compose cree una red extra | `networks:` en el servicio + la red en la raíz, sin `external` (se llama `<proyecto>_<red>`) |
+| Que Compose la cree con un nombre exacto | Lo anterior + `name: nombre` |
+| Que un servicio esté en varias redes | Lista con todas, incluida `- default` si la necesita |
+| Que mi PC entre al contenedor | `ports: - "HOST:CONTENEDOR"` |
+
+---
+
+## 7. Equivalencias con todo lo aprendido
 
 Cada flag de `docker run` tiene su clave en Compose. Este servicio usa casi todo lo visto en el curso:
 
@@ -277,7 +453,8 @@ volumes:
 | `-p 8080:80` | `ports: ["8080:80"]` |
 | `-e VAR=valor` | `environment:` |
 | `-v vol:/ruta` | `volumes:` (+ `volumes:` en la raíz para declararlo) |
-| `--network red` | `networks:` (casi nunca hace falta: ya hay red por defecto) |
+| `--network red` | `networks:` en el servicio + en la raíz (ver [sección 6](#6-redes-en-docker-compose-)) |
+| `docker network create red` | `networks: { red: }` en la raíz (Compose la crea) |
 | `-t` / `-i` | `tty: true` / `stdin_open: true` |
 | comando tras la imagen | `command:` (sustituye el `CMD`) |
 | `--entrypoint` | `entrypoint:` |
@@ -286,7 +463,7 @@ volumes:
 
 > 💡 Pon los puertos **entre comillas** (`"3309:3306"`). Sin ellas, YAML puede malinterpretar algunos números con `:`.
 
-> 🚧 *Iremos ampliando este módulo a medida que avance el curso (puertos, volúmenes, `build`, `depends_on`...).*
+> 🚧 *Iremos ampliando este módulo a medida que avance el curso (volúmenes, `build`, `depends_on`...).*
 
 ---
 
@@ -300,6 +477,9 @@ volumes:
 | `Conflict. The container name "/ubuntu" is already in use` | Ya existe un contenedor con ese `container_name` | `docker rm -f ubuntu` o cambia el nombre |
 | El servicio `ubuntu` aparece `Exited (0)` | Falta `tty: true` | Añádelo (y `stdin_open: true` si quieres `-it`) |
 | `docker-compose: command not found` | Es la versión antigua | Usa `docker compose` (con espacio) |
+| `network X declared as external, but could not be found` | `external: true` pero la red no existe | `docker network create X` |
+| `Bind for 0.0.0.0:80 failed: port is already allocated` | Otro contenedor ya usa ese puerto del host | Cambia el puerto del host (`"8080:80"`) o para el otro contenedor |
+| Un servicio no encuentra a otro por nombre | Están en **redes distintas** (uno tiene `networks:` y ya no está en `default`) | Añade `- default` (o una red común) a su lista de `networks:` |
 
 ---
 
@@ -316,5 +496,8 @@ docker compose down           # borrar contenedores y red (-v también volúmene
 - **Docker Compose** define varios contenedores en un archivo **`docker-compose.yml`** (YAML: sangría con espacios).
 - Cada entrada de **`services:`** es un contenedor; sus claves equivalen a los flags de `docker run` (`image`, `container_name`, `tty`, `ports`, `environment`, `volumes`...).
 - **`version:` está obsoleto**: se puede borrar.
-- El proyecto se llama como la carpeta; Compose crea la red **`<proyecto>_default`** y los servicios **se encuentran por su nombre**.
+- El proyecto se llama como la carpeta; Compose crea **una** red **`<proyecto>_default`** y los servicios **se encuentran por su nombre**.
+- **`ports:`** = del host al contenedor. **`networks:`** = entre contenedores. Entre contenedores de la misma red no hace falta `ports:`.
+- Un servicio **con `networks:`** sale de `default`: añade `- default` si también necesita ver a los demás.
+- **`external: true`** = usar una red que ya existe (creada con `docker network create`). Compose no la crea ni la borra.
 - El comando es **`docker compose`** (con espacio).

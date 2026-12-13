@@ -12,8 +12,35 @@ services:
     # generar una terminal interactiva para el contenedor
     tty: true
 
+  nginx:
+    image: nginx
+    container_name: nginx
+    #ports es un mapeo de puertos, el primer puerto es el del host y el segundo es el del contenedor
+    # aqu se manejan las redes, el contenedor tiene su propia red y el host tiene su propia red, para que se puedan comunicar se hace un mapeo de puertos
+    ports:
+      - "80:80"
+      - "443:443"
+    networks:
+      # el nombre de esta red es el que se define en el bloque networks, si no se define una red, docker-compose crea una red por defecto 
+      # con el nombre del proyecto y el nombre del servicio
+      # en este caso docker-curso es el nombre de la red que se define/usa abajo en el bloque de networks
+      - docker-curso
+
   # se pueden agregar mas sevicios, solo es necesario agregar 
   #un nombre de servicio en la misma identación
   redis:
     image: redis
     container_name: redis
+    ports:
+      - "6379:6379"
+
+# se pueden agregar redes
+networks:
+  # aqui va el nombre de la red que se va a utilizar,
+  # se puede asignar una red ya existente dentro de docker (docker network ls)
+  # en este caso docker-curso es una red ya existente en nuestro docker
+  docker-curso:
+    # external significa que la red ya existe y no se va a crear una nueva red, si se pone false se va a crear una nueva red
+    external: true
+
+      
