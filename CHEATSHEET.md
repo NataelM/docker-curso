@@ -60,7 +60,7 @@ docker run -d -p 3309:3306 --name mi-mysql \
 ## 💾 Volúmenes ([módulo 06](docs/06-volumenes.md))
 
 ```bash
-docker volume create | ls | inspect | rm | prune
+docker volume create | ls | inspect | rm | prune -a
 docker run -v docker-curso:/docker-curso ...   # volumen de Docker (nombre)
 docker run -v "$(pwd)/carpeta":/carpeta ...    # bind mount (ruta de mi PC)
 docker run -v docker-curso:/var/lib/mysql ... mysql   # MySQL con datos persistentes
@@ -105,12 +105,12 @@ ENV VERSION=1.0.0
 ARG TEXT_EDITOR=nano
 # se ejecuta al construir; lo que cambia poco va antes; variables con $
 RUN apt-get update && apt-get install -y \
-    python3 curl $TEXT_EDITOR
+    python3 curl nginx
 # copia el contexto (mi carpeta) a /app de la imagen
 COPY . /app
 # "cd" permanente: el contenedor arranca en /app
 WORKDIR /app
-# qué se ejecuta al ARRANCAR el contenedor (elige uno, o combínalos)
+# qué se ejecuta al ARRANCAR el contenedor
 # CMD ["nginx", "-g", "daemon off;"]
 ENTRYPOINT ["nginx", "-g", "daemon off;"]
 ```
@@ -121,7 +121,6 @@ ENTRYPOINT ["nginx", "-g", "daemon off;"]
 |---|---|---|
 | `CMD ["nginx","-g","daemon off;"]` | `ls -al` (**reemplaza** al CMD) | Escribe otro comando tras la imagen |
 | `ENTRYPOINT ["nginx","-g","daemon off;"]` | `nginx -g "daemon off;" ls -al` (**se añade**) | `docker run --entrypoint ls IMAGEN -al` |
-| `ENTRYPOINT ["nginx"]` + `CMD ["-g","daemon off;"]` | `nginx ls -al` (CMD = args por defecto) | Args tras la imagen reemplazan al CMD |
 
 ```bash
 docker run --rm --entrypoint bash -it mi-imagen     # saltarse el ENTRYPOINT para entrar
@@ -130,20 +129,18 @@ docker image inspect --format '{{json .Config.Cmd}} {{json .Config.Entrypoint}}'
 
 ```bash
 docker run --rm mi-imagen python3 main.py      # gracias a WORKDIR, sin ruta completa
-docker run --rm -v "$(pwd)":/app mi-imagen python3 main.py   # usar mis archivos actuales sin reconstruir
 ```
 
 | Dockerfile | Para qué |
 |------------|----------|
 | `FROM` | Imagen base |
 | `ENV NOMBRE=valor` | Variable en build **y** contenedor |
-| `ARG NOMBRE=valor` | Variable **solo** en build (no para contraseñas: sale en `docker history`) |
+| `ARG NOMBRE=valor` | Variable **solo** en build |
 | `RUN` | Comando al construir |
 | `COPY origen destino` | PC → imagen (foto en el build) |
 | `WORKDIR /ruta` | Carpeta de trabajo / de arranque |
 | `CMD ["prog","arg"]` | Comando por defecto al arrancar (se reemplaza) |
 | `ENTRYPOINT ["prog","arg"]` | Programa fijo al arrancar (los args se añaden; `--entrypoint` para cambiarlo) |
-| `.dockerignore` | Archivos que `COPY` ignora (`.git`, `.env`...) |
 
 > ⚠️ En un Dockerfile, `#` solo es comentario **al principio de la línea**.
 
@@ -157,14 +154,14 @@ docker run --rm ubuntu-with-python:v8                          # ejecuta el scri
 ```
 
 ```dockerfile
-FROM ubuntu:24.04
+FROM ubuntu
 RUN apt-get update && apt-get install -y python3
+COPY . /app
 WORKDIR /app
-COPY . .
-# chmod +x = dar permiso de ejecución (la "x"); sin esto: "permission denied"
+# chmod +x = dar permiso de ejecución (la "x"), después del COPY; sin esto: "Permission denied"
 RUN chmod +x entrypoint.sh
-# forma exec: el script necesita "#!/bin/sh" en la 1.ª línea; recibe args en "$@"
-ENTRYPOINT ["./entrypoint.sh"]
+# forma shell: los argumentos de docker run se ignoran
+ENTRYPOINT ./entrypoint.sh
 ```
 
 ---
@@ -207,11 +204,9 @@ networks:
 |--------------|---------|
 | `--name` | `container_name:` |
 | `-p 8080:80` | `ports: ["8080:80"]` |
-| `-e` | `environment:` |
 | `-v` | `volumes:` |
 | `-t` / `-i` | `tty: true` / `stdin_open: true` |
 | `--network red` | `networks: [red]` en el servicio + `networks:` en la raíz |
-| `docker build -f X .` | `build: {context: ., dockerfile: X}` |
 
 > 🔑 **`ports:` = tu PC → contenedor** (entrar desde el navegador). **`networks:` = contenedor ↔ contenedor** (estar en el mismo "pasillo"). Entre contenedores de la misma red **no** hace falta `ports:`.
 
@@ -225,8 +220,6 @@ services:
     volumes:
       - "./main.py:/main.py"          # bind mount (administrado por ti): empieza por ./ o /
   mysql:
-    environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}   # sale del archivo .env (no se sube a git)
     volumes:
       - "db-data:/var/lib/mysql"      # volumen de Docker: un NOMBRE → declararlo abajo
 volumes:
@@ -255,11 +248,11 @@ docker volume rm ID                                        # borrar un volumen a
 | El contenedor ubuntu se apaga solo | No tiene un proceso que se quede vivo | Usa `-dit` |
 | MySQL se detiene al arrancar | Falta `MYSQL_ROOT_PASSWORD` o está en minúsculas | Revisa `docker logs` |
 | `docker build` pide un argumento | Falta el `.` final | `docker build -t nombre .` |
-| Cambié `main.py` pero el contenedor ejecuta la versión vieja | `COPY` hizo la foto en el build anterior | Reconstruye con `docker build` (o monta `-v "$(pwd)":/app`) |
-| `COPY failed: ... not found` | El archivo no está dentro del contexto (o está en `.dockerignore`) | Ponlo dentro de la carpeta del build |
+| Cambié `main.py` pero el contenedor ejecuta la versión vieja | `COPY` hizo la foto en el build anterior | Reconstruye con `docker build` |
+| `COPY failed: ... not found` | El archivo no está dentro del contexto | Ponlo dentro de la carpeta del build |
 | Construí la `v4` pero `docker run mi-imagen` usa la versión vieja | Sin etiqueta se usa `:latest`, que **no** se actualiza sola | `docker run mi-imagen:v4` o `docker tag mi-imagen:v4 mi-imagen:latest` |
 | Variable del `ARG` vacía dentro del contenedor | `ARG` solo existe durante el build | Usa `ENV` si la necesitas al ejecutar |
-| El build se queda colgado preguntando la zona horaria, el país, etc. | Un paquete de apt pide datos | `ENV` o `ARG DEBIAN_FRONTEND=noninteractive` |
+| El build se queda colgado preguntando la zona horaria, el país, etc. | Un paquete de apt pide datos | `ENV DEBIAN_FRONTEND=noninteractive` |
 | `nginx: invalid option: "ls"` | La imagen tiene `ENTRYPOINT`: tu comando se añadió como argumento | `docker run --entrypoint ls IMAGEN -al` o `docker exec` |
 | Mi imagen de nginx no arranca nginx al pasarle un comando | Tu comando **reemplazó** al `CMD` | No pongas nada después de la imagen |
 | El contenedor de un servicio se apaga solo | El servicio se fue a segundo plano (modo daemon) | Ejecútalo en primer plano: `nginx -g "daemon off;"` |
@@ -267,17 +260,13 @@ docker volume rm ID                                        # borrar un volumen a
 | `python3: can't open file 'main.py'` | No estás en la carpeta correcta | Usa `WORKDIR /app` o la ruta completa `/app/main.py` |
 | `docker: unknown command` | Errores típicos: `docker ls`, `docker volumen`, `-IT` | `docker ps`, `docker volume`, `-it` |
 | `open Dockerfile: no such file or directory` | El Dockerfile tiene otro nombre | `docker build -f Dockerfile.python ...` |
-| `exec: "./entrypoint.sh": permission denied` | El script no es ejecutable | `RUN chmod +x entrypoint.sh` |
-| `/bin/sh: 1: ./entrypoint.sh: Permission denied` | Lo mismo, con `ENTRYPOINT` en forma shell | `RUN chmod +x entrypoint.sh`, después del `COPY` |
-| `exec ./entrypoint.sh: exec format error` | `ENTRYPOINT ["..."]` y el script no tiene shebang | `#!/bin/sh` en la primera línea |
+| `/bin/sh: 1: ./entrypoint.sh: Permission denied` | El script no es ejecutable | `RUN chmod +x entrypoint.sh`, después del `COPY` |
 | Contenedor de un script en `Exited (0)` | Terminó su trabajo: es lo normal | Usa `--rm`; mira la salida con `docker logs` |
 | `the attribute version is obsolete` | `version:` ya no se usa en Compose | Borra esa línea |
 | `no configuration file provided: not found` | No hay `docker-compose.yml` en la carpeta (ni en las de arriba) | `cd` a la carpeta del proyecto |
 | `yaml: ... did not find expected key` | Sangría mal o tabuladores en el YAML | Solo espacios; `docker compose config` |
 | `network X declared as external, but could not be found` | `external: true` y la red no existe | `docker network create X` |
-| `port is already allocated` | Ese puerto del host ya lo usa otro contenedor | Otro puerto de host (`"8080:80"`) |
 | Un servicio no encuentra a otro por nombre | Están en redes distintas (`networks:` lo sacó de `default`) | Añade `- default` o una red común |
-| `mysql` en `Exited (1)`: `password option is not specified` | MySQL sin contraseña | `environment: MYSQL_ROOT_PASSWORD` (mejor desde `.env`) |
 | `refers to undefined volume X` | Volumen usado pero no declarado en la raíz | `volumes: X:` al final del archivo |
 | `external volume "X" not found` | `external: true` y el volumen no existe | `docker volume create X` |
 | Carpeta vacía de root con nombre de archivo en el proyecto | Ruta del bind mount mal escrita | Corrige la ruta; `sudo rm -r` la carpeta |

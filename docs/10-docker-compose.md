@@ -263,15 +263,6 @@ docker compose exec ubuntu getent hosts redis
 
 > ⚠️ `container_name` es cómodo, pero el nombre debe ser **único en todo el equipo**. Si ya existe un contenedor `ubuntu` creado con `docker run`, `docker compose up` fallará con `Conflict. The container name "/ubuntu" is already in use`. Bórralo con `docker rm -f ubuntu` o cambia el nombre.
 
-### Etiquetas
-
-Los contenedores creados por Compose llevan etiquetas que indican a qué proyecto y servicio pertenecen. Así `docker compose ps` sabe cuáles son "suyos":
-
-```bash
-docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' ubuntu
-# docker-curso
-```
-
 ---
 
 ## 6. Puertos y redes en Docker Compose 🌐
@@ -433,17 +424,9 @@ docker compose exec ubuntu getent hosts redis
 # 3) ubuntu → nginx: red distinta, NO lo encuentra (no imprime nada)
 docker compose exec ubuntu getent hosts nginx
 
-# 4) Hablar con redis SIN usar ports: un contenedor temporal metido en la red del proyecto
-docker run --rm --network docker-curso_default redis redis-cli -h redis ping
-# PONG
-
-# 5) Lo mismo desde la otra red: falla, porque redis no está en ese "pasillo"
-docker run --rm --network docker-curso redis redis-cli -h redis ping
-# Could not connect to Redis at redis:6379: Name or service not known
 ```
 
 - **`getent hosts X`** significa "dime la IP de `X`". Si no imprime nada, ese nombre **no existe** en la red del contenedor.
-- En el 4 y el 5, `--network` ([módulo 07](07-redes.md)) mete un contenedor temporal en una red concreta. `redis-cli -h redis ping` intenta conectarse al host `redis` y, si lo consigue, Redis responde `PONG`.
 
 ### 6.6 Resumen de puertos y redes
 
@@ -455,58 +438,6 @@ docker run --rm --network docker-curso redis redis-cli -h redis ping
 | Que un servicio esté en esa red **y** vea a los demás | Su lista de `networks:` con la red **y** `- default` |
 | Que Compose cree una red extra | `networks:` en el servicio + la red en la raíz, sin `external` (se llama `<proyecto>_<red>`) |
 | Que Compose la cree con un nombre exacto | Lo anterior + `name: nombre` |
-
----
-
-## 7. Equivalencias con todo lo aprendido
-
-Cada flag de `docker run` tiene su clave en Compose. Este servicio usa casi todo lo visto en el curso:
-
-```yaml
-services:
-  db:
-    image: mysql
-    container_name: mi-mysql
-    # -p 3309:3306
-    ports:
-      - "3309:3306"
-    # -e (módulo 05)
-    environment:
-      MYSQL_ROOT_PASSWORD: contraseña
-      MYSQL_DATABASE: test
-    # -v (módulo 06)
-    volumes:
-      - datos-mysql:/var/lib/mysql
-
-  script:
-    # construir la imagen con un Dockerfile (módulo 09) en vez de usar "image:"
-    build:
-      context: .
-      dockerfile: Dockerfile.python
-
-# los volúmenes con nombre se declaran aquí (como docker volume create)
-volumes:
-  datos-mysql:
-```
-
-| `docker run` | `docker-compose.yml` |
-|--------------|----------------------|
-| `IMAGEN` | `image: IMAGEN` |
-| `--name X` | `container_name: X` |
-| `-p 8080:80` | `ports: ["8080:80"]` |
-| `-e VAR=valor` | `environment:` |
-| `-v vol:/ruta` | `volumes:` (+ `volumes:` en la raíz para declararlo) |
-| `--network red` | `networks:` en el servicio + en la raíz (ver [sección 6](#6-puertos-y-redes-en-docker-compose-)) |
-| `docker network create red` | `networks: { red: }` en la raíz (Compose la crea) |
-| `-t` / `-i` | `tty: true` / `stdin_open: true` |
-| comando tras la imagen | `command:` (sustituye el `CMD`) |
-| `--entrypoint` | `entrypoint:` |
-| `docker build -f ... .` | `build: { context: ., dockerfile: ... }` |
-| `-d` | `docker compose up -d` |
-
-> 💡 Pon los puertos **entre comillas** (`"3309:3306"`). Sin ellas, YAML puede malinterpretar algunos números con `:`.
-
-> ➡️ Los volúmenes en Compose (bind mounts, volúmenes con nombre y qué borra `down`) se explican en el [módulo 11](11-volumenes-en-docker-compose.md).
 
 ---
 
@@ -537,7 +468,7 @@ docker compose down           # borrar contenedores y red (-v también volúmene
 ```
 
 - **Docker Compose** define varios contenedores en un archivo **`docker-compose.yml`** (YAML: sangría con espacios).
-- Cada entrada de **`services:`** es un contenedor; sus claves equivalen a los flags de `docker run` (`image`, `container_name`, `tty`, `ports`, `environment`, `volumes`...).
+- Cada entrada de **`services:`** es un contenedor; sus claves equivalen a los flags de `docker run` (`image` = la imagen, `container_name` = `--name`, `tty` = `-t`, `ports` = `-p`, `networks` = `--network`).
 - **`version:` está obsoleto**: se puede borrar.
 - El proyecto se llama como la carpeta; Compose crea **una** red **`<proyecto>_default`** y los servicios **se encuentran por su nombre**.
 - **`ports:`** = del host al contenedor. **`networks:`** = entre contenedores. Entre contenedores de la misma red no hace falta `ports:`.

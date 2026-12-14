@@ -159,7 +159,7 @@ docker rm id1 id2 id3       # borra varios a la vez
 ```bash
 docker container prune   # borra TODOS los contenedores detenidos
 docker image prune       # borra imágenes "huérfanas" (sin etiqueta)
-docker volume prune      # borra volúmenes que no usa ningún contenedor
+docker volume prune      # borra volúmenes SIN NOMBRE que no usa ningún contenedor (-a: también los que tienen nombre)
 docker network prune     # borra redes que no usa ningún contenedor
 docker system prune      # todo lo anterior junto (menos los volúmenes)
 ```

@@ -122,71 +122,11 @@ docker run -d --name mysql -p 3312:3306 -v docker-curso_db-data:/var/lib/mysql m
 
 ---
 
-## 3. 🚨 Ojo: tu MySQL no llegó a arrancar
-
-El servicio `mysql` **no tiene contraseña**, y la imagen de MySQL **se niega a arrancar sin ella** (lo vimos en el [módulo 05](05-variables-de-entorno.md)). Lo reproduje con un proyecto de prueba igual al tuyo:
-
-```
-mysql-sin   Exited (1) 4 seconds ago
-
-[ERROR] [Entrypoint]: Database is uninitialized and password option is not specified
-    You need to specify one of the following as an environment variable:
-    - MYSQL_ROOT_PASSWORD
-    - MYSQL_ALLOW_EMPTY_PASSWORD
-    - MYSQL_RANDOM_ROOT_PASSWORD
-```
-
-**Consecuencia:** tu volumen `docker-curso_db-data` existe, pero **está vacío**. MySQL se apagó antes de guardar nada:
-
-```bash
-docker run --rm -v docker-curso_db-data:/datos:ro alpine du -sh /datos
-# 4.0K    /datos           ← vacío
-```
-
-Un MySQL funcionando ocupa unos 195 MB en el volumen. Lo medí en la prueba.
-
-> 💡 El comando de arriba sirve para **mirar dentro de cualquier volumen**. Crea un contenedor temporal (`--rm`) de `alpine`, monta el volumen en `/datos` en modo solo lectura (`:ro`) y cuenta cuánto ocupa (`du -sh`). Para ver los archivos: `... alpine ls -A /datos`.
-
-### La solución: `environment:`
-
-```yaml
-  mysql:
-    image: mysql
-    container_name: mysql
-    ports:
-      - "3312:3306"
-    environment:
-      MYSQL_ROOT_PASSWORD: contraseña
-    volumes:
-      - "db-data:/var/lib/mysql"
-```
-
-`environment:` es el equivalente de `-e` en `docker run`.
-
-### Mejor todavía: la contraseña en un archivo `.env`
-
-Tu repositorio está en GitHub, así que una contraseña escrita en `docker-compose.yml` **se publica**. Compose lee automáticamente un archivo llamado **`.env`** que esté **en la misma carpeta**, y puedes usar sus variables con `${NOMBRE}`:
-
-**`.env`** (este archivo NO se sube: ya está en tu `.gitignore`)
-
-```
-MYSQL_ROOT_PASSWORD=contraseña
-```
-
-**`docker-compose.yml`**
-
-```yaml
-    environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-```
-
-Lo comprobé: `docker compose config` muestra el valor ya sustituido (`MYSQL_ROOT_PASSWORD: secreta`).
-
-> 💡 `docker compose config` muestra la contraseña real en pantalla. Úsalo para comprobar, pero no copies su salida a ningún sitio público.
+> 📝 **Nota:** el servicio `mysql` se apaga nada más arrancar (`Exited (1)`), porque la imagen de MySQL necesita la variable `MYSQL_ROOT_PASSWORD` ([módulo 05](05-variables-de-entorno.md)). Por eso, de momento, el volumen `docker-curso_db-data` existe pero **está vacío**. Esto no afecta a lo que se ve en esta lección.
 
 ---
 
-## 4. Volumen administrado por ti (bind mount)
+## 3. Volumen administrado por ti (bind mount)
 
 ```yaml
     volumes:
@@ -217,35 +157,7 @@ docker compose exec ubuntu cat /main.py
 
 > 🆚 Es justo lo contrario que `COPY` en un Dockerfile ([módulo 08](08-imagenes-y-dockerfile.md)). `COPY` hace una **copia** dentro de la imagen al construirla; si luego cambias el archivo, la imagen no se entera hasta que hagas otro `docker build`.
 
-### ⚠️ Ojo 1: el contenedor `ubuntu` no puede ejecutar `main.py`
-
-La imagen `ubuntu` **no trae Python**:
-
-```bash
-docker compose exec ubuntu python3 /main.py
-# → falla: python3 no está instalado (lo comprobé: "python3: no instalado")
-```
-
-Puedes **ver** el archivo, pero no ejecutarlo. Si quieres ejecutarlo, usa una imagen que tenga Python:
-
-```yaml
-  python:
-    image: python:3.12-slim
-    volumes:
-      - "./main.py:/app/main.py"
-    command: python3 /app/main.py
-```
-
-```bash
-docker compose up python
-# python-1  | hola mundo
-```
-
-Lo comprobé: imprime `hola mundo` y termina con `Exited (0)`, porque es un contenedor de **tarea**, como en el [módulo 09](09-dockerizar-script-python.md). Gracias al bind mount, si cambias `main.py` **no hace falta reconstruir nada**: basta con volver a ejecutarlo.
-
-> 💡 `command:` sustituye al `CMD` de la imagen, igual que escribir un comando después de la imagen en `docker run` ([módulo 08](08-imagenes-y-dockerfile.md)).
-
-### ⚠️ Ojo 2: si la ruta de tu PC no existe, Docker crea una carpeta
+### ⚠️ Ojo 1: si la ruta de tu PC no existe, Docker crea una carpeta
 
 Si te equivocas al escribir la ruta (por ejemplo `./mian.py`), Docker **no da error**: crea una **carpeta vacía** con ese nombre, y además **de root**. Lo comprobé con `./noexiste.py`:
 
@@ -256,7 +168,7 @@ ls -ld noexiste.py
 
 Si te aparece una carpeta rara en el proyecto, revisa la ruta del `docker-compose.yml`. Para borrarla necesitas `sudo rm -r nombre`, porque es de root.
 
-### ⚠️ Ojo 3: compartir un archivo suelto vs una carpeta
+### ⚠️ Ojo 2: compartir un archivo suelto vs una carpeta
 
 Algunos programas guardan creando un **archivo nuevo** que sustituye al anterior, en vez de modificar el que ya existía. Con un **archivo suelto** compartido, el contenedor **se queda con la versión vieja**. Lo comprobé reemplazando `main.py` con `mv`:
 
@@ -269,7 +181,7 @@ Algunos programas guardan creando un **archivo nuevo** que sustituye al anterior
 
 ---
 
-## 5. Volumen administrado por Docker (volumen con nombre)
+## 4. Volumen administrado por Docker (volumen con nombre)
 
 ```yaml
 services:
@@ -342,34 +254,27 @@ docker volume inspect docker-curso_db-data --format '{{.Mountpoint}}'
 # /var/lib/docker/volumes/docker-curso_db-data/_data
 ```
 
-Esa carpeta es de Docker y **no se toca a mano**: hace falta `sudo`, y puedes romper los datos. Para ver qué hay dentro, usa el truco de `alpine` de la [sección 3](#3--ojo-tu-mysql-no-llegó-a-arrancar).
+Esa carpeta es de Docker y **no se toca a mano**: hace falta `sudo`, y puedes romper los datos. Para ver qué hay dentro, usa un contenedor temporal:
+
+```bash
+docker run --rm -v docker-curso_db-data:/datos:ro alpine ls -A /datos
+```
+
+Crea un contenedor de `alpine` que se borra al terminar (`--rm`), monta el volumen en `/datos` en modo solo lectura (`:ro`) y lista su contenido. Ahora mismo no imprime nada, porque el volumen está vacío.
 
 ---
 
-## 6. ⭐ ¿Qué se borra con `down`? (lo que observaste)
+## 5. ⭐ ¿Qué se borra con `down`? (lo que observaste)
 
 Tu observación es **correcta**: después de `docker compose down`, los contenedores desaparecieron, pero el volumen `docker-curso_db-data` **siguió existiendo**.
 
-Lo reproduje con un MySQL **con contraseña**, para ver que los **datos** también sobreviven:
-
 ```bash
-docker compose up -d
-# Crear una base de datos con una tabla y una fila
-docker compose exec mysql mysql -uroot -p -e "CREATE DATABASE curso; CREATE TABLE curso.alumnos (nombre VARCHAR(20)); INSERT INTO curso.alumnos VALUES ('Ana');"
-
-docker compose down              # adiós contenedores y red...
-docker volume ls                 # ...pero el volumen sigue ahí (194.8M)
-
-docker compose up -d             # contenedor NUEVO, mismo volumen
-docker compose exec mysql mysql -uroot -p -e "SELECT * FROM curso.alumnos;"
-# nombre
-# Ana                ← ¡los datos siguen ahí! 🎉
-
-docker compose down -v           # ahora sí: también borra el volumen
-docker volume ls                 # el volumen ya no está, y los datos se perdieron
+docker compose down
+docker compose ps -a     # ya no hay contenedores
+docker volume ls         # docker-curso_db-data sigue ahí
 ```
 
-(`-p` sin nada más hace que MySQL te pida la contraseña. Espera unos segundos tras el `up`, porque MySQL tarda en arrancar).
+Si vuelves a hacer `docker compose up -d`, el contenedor nuevo usa **el mismo volumen**, con los datos que tuviera. Lo comprobé con un MySQL de prueba: los datos que guardé antes del `down` seguían ahí después del `up`. Solo desaparecieron con `down -v`.
 
 ### Qué borra cada comando
 
@@ -381,7 +286,6 @@ docker volume ls                 # el volumen ya no está, y los datos se perdie
 | Volúmenes anónimos (ver abajo) | ✅ Se quedan | ✅ Se quedan | 🗑️ Solo los de los contenedores que borra en ese momento |
 | Redes y volúmenes `external: true` | ✅ | ✅ | ✅ Nunca los toca |
 | Archivos de un **bind mount** (`./main.py`) | ✅ | ✅ | ✅ Nunca: son tus archivos |
-| Imágenes | ✅ | ✅ | ✅ (para borrarlas: `down --rmi all`) |
 
 > 🔑 **Contenedores = desechables. Volúmenes = permanentes**, salvo que pidas borrarlos con `-v`. Por eso puedes hacer `down` y `up` todas las veces que quieras sin perder la base de datos.
 >
@@ -389,7 +293,7 @@ docker volume ls                 # el volumen ya no está, y los datos se perdie
 
 ---
 
-## 7. El volumen "raro" de tu `docker volume ls`: volúmenes anónimos
+## 6. El volumen "raro" de tu `docker volume ls`: volúmenes anónimos
 
 En tu equipo también apareció esto:
 
@@ -403,7 +307,7 @@ Es un **volumen anónimo**: no tiene nombre, solo un identificador aleatorio. Se
 1. La imagen de MySQL **declara** que `/var/lib/mysql` debe ser un volumen (lo viste arriba con `docker image inspect`).
 2. Si al crear el contenedor **no le montas ningún volumen** en esa carpeta, Docker crea uno **anónimo** automáticamente.
 
-El tuyo se creó hoy a las 17:34, unos minutos antes que `docker-curso_db-data` (17:43). Lo más probable es que venga de un primer `up` del servicio `mysql` **antes de que le añadieras `volumes:`**. También está vacío, porque MySQL tampoco tenía contraseña.
+El tuyo se creó hoy a las 17:34, unos minutos antes que `docker-curso_db-data` (17:43). Lo más probable es que venga de un primer `up` del servicio `mysql` **antes de que le añadieras `volumes:`**. También está vacío.
 
 > ⚠️ **Los volúmenes anónimos se quedan huérfanos.** En mi prueba, uno de ellos sobrevivió a `down` **y también a `down -v`**: el `-v` solo borra los anónimos de los contenedores que está borrando **en ese momento**, y ese contenedor ya se había borrado en el `down` anterior.
 
@@ -418,18 +322,16 @@ docker volume rm 74150dd241da5ad0d8c757ea7683cbcc4210e821a1f6263abfe47f01111f75e
 > 💡 **Moraleja:** con imágenes de bases de datos, **monta siempre un volumen con nombre** en su carpeta de datos. Así sabes dónde están tus datos y no se acumulan volúmenes anónimos.
 
 ---
+
 ## ⚠️ Errores comunes
 
 | Error / síntoma | Causa | Solución |
 |-----------------|-------|----------|
-| `mysql` en `Exited (1)` y en los logs `password option is not specified` | Falta la contraseña | `environment: MYSQL_ROOT_PASSWORD: ...` |
 | `service "mysql" refers to undefined volume db-data` | El volumen se usa pero no está declarado en la raíz | Añade `volumes: db-data:` al final del archivo |
 | `external volume "X" not found` | `external: true` pero el volumen no existe | `docker volume create X` |
 | Aparece en tu proyecto una **carpeta** vacía de root con nombre de archivo | La ruta del bind mount estaba mal escrita y Docker creó una carpeta | Corrige la ruta; borra la carpeta con `sudo rm -r` |
 | El contenedor no ve los cambios de un archivo compartido | El editor reemplazó el archivo y el contenedor sigue con el viejo | `docker compose restart SERVICIO`, o comparte la carpeta en vez del archivo |
-| `python3: command not found` dentro de `ubuntu` | La imagen `ubuntu` no trae Python | Usa `python:3.12-slim` o un Dockerfile que lo instale ([módulo 09](09-dockerizar-script-python.md)) |
 | Los datos de la base de datos desaparecieron | Hiciste `down -v`, o el volumen no estaba en la carpeta de datos correcta | Usa solo `down`; revisa la ruta (`/var/lib/mysql`) |
-| Cambié `MYSQL_ROOT_PASSWORD` y sigue la contraseña vieja | La contraseña solo se usa al inicializar un volumen vacío | Usa la vieja, o empieza de cero con `down -v` (se pierden los datos) |
 
 ---
 
@@ -459,4 +361,3 @@ docker run --rm -v VOLUMEN:/datos:ro alpine ls -A /datos   # mirar dentro de un 
 - **Administrado por Docker (volumen con nombre):** un **nombre**, declarado en `volumes:` de la raíz. Se llama `<proyecto>_<volumen>` y sobrevive a `down`.
 - **`down` conserva los volúmenes; `down -v` los borra.** Los contenedores son desechables y los datos no.
 - Si una imagen declara un volumen y no le montas nada, Docker crea un **volumen anónimo** que puede quedarse huérfano.
-- MySQL necesita **`MYSQL_ROOT_PASSWORD`**. Ponla en un **`.env`**, no en el YAML que subes a GitHub.

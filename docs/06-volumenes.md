@@ -57,7 +57,7 @@ Un **volumen** es una carpeta que vive **fuera del contenedor** (la gestiona Doc
 
 > 💡 Docker distingue el tipo por el lado izquierdo:
 > - `docker-curso` (un nombre) → **volumen administrado por Docker**
-> - `/ruta/...` o `$(pwd)/...` (una ruta) → **bind mount** (volumen "manual")
+> - `/ruta/...`, `./ruta` o `$(pwd)/...` (una ruta) → **bind mount** (volumen "manual")
 
 ---
 
@@ -75,7 +75,7 @@ Docker los crea y los guarda en su propia carpeta interna (en Linux: `/var/lib/d
 | `docker volume ls` | **Lista** todos los volúmenes | `docker volume ls` |
 | `docker volume inspect NOMBRE` | Muestra **detalles**: dónde está guardado (`Mountpoint`), driver, fecha | `docker volume inspect docker-curso` |
 | `docker volume rm NOMBRE` | **Borra** un volumen (y sus datos). No se puede si un contenedor lo está usando | `docker volume rm docker-curso` |
-| `docker volume prune` | **Borra todos** los volúmenes que no usa ningún contenedor. 🚨 Cuidado | `docker volume prune` |
+| `docker volume prune -a` | **Borra todos** los volúmenes que no usa ningún contenedor (sin `-a`, solo los que no tienen nombre). 🚨 Cuidado | `docker volume prune -a` |
 
 ### `docker volume create -d` (driver)
 
@@ -258,7 +258,7 @@ docker exec ubuntu-manual touch /compartida/desde-contenedor.txt
 ls compartida/      # desde-contenedor.txt  desde-pc.txt
 ```
 
-> 💡 `$(pwd)` se sustituye por la ruta de la carpeta donde estás. La ruta de la izquierda **debe ser absoluta**: si escribes solo `compartida:/compartida`, Docker lo interpreta como el **nombre de un volumen**, no como una carpeta.
+> 💡 `$(pwd)` se sustituye por la ruta de la carpeta donde estás. También vale `./compartida`. Lo importante es que la ruta empiece por `/` o `./`: si escribes solo `compartida:/compartida`, Docker lo interpreta como el **nombre de un volumen**, no como una carpeta.
 
 ### ¿Cuál uso?
 
@@ -278,7 +278,7 @@ docker volume create docker-curso                # crear
 docker volume ls                                 # listar
 docker volume inspect docker-curso               # detalles
 docker volume rm docker-curso                    # borrar
-docker volume prune                              # borrar los que no se usan
+docker volume prune -a                           # borrar los que no se usan
 
 docker run -v docker-curso:/docker-curso ...     # volumen de Docker
 docker run -v "$(pwd)/carpeta":/carpeta ...      # bind mount (carpeta de mi PC)

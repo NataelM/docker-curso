@@ -179,8 +179,6 @@ docker run --rm -e VERSION=2.0.0 ubuntu-with-python:v4 bash -c 'echo $VERSION'
 ```
 
 > 💡 **¿Para qué sirve `DEBIAN_FRONTEND=noninteractive`?** Algunos paquetes de ubuntu (como `tzdata`, la zona horaria) **hacen preguntas** al instalarse ("¿En qué país estás?"). Durante el build nadie puede contestar y la construcción **se queda colgada**. Con esta variable, `apt-get` usa las respuestas por defecto sin preguntar. Es el mismo problema que resuelve `-y`, pero para las preguntas de configuración.
->
-> Como `ENV` se queda en la imagen, esta variable sigue activa en tus contenedores. Muchos prefieren declararla con `ARG DEBIAN_FRONTEND=noninteractive`, que **solo existe durante el build**. Las dos formas sirven para aprender.
 
 > 💡 Por convención, los nombres van en **MAYÚSCULAS**. Además, recuerda que **distinguen mayúsculas y minúsculas** (`$version` ≠ `$VERSION`).
 
@@ -255,12 +253,6 @@ docker run --rm ubuntu-with-python:v4 bash -c 'echo "editor=[$TEXT_EDITOR] versi
 #   ARG: vacío      ENV: sigue ahí
 ```
 
-> 🚨 **No pases contraseñas con `ARG`.** Aunque no exista en el contenedor, su valor **queda registrado** en el historial de la imagen y cualquiera puede verlo:
-> ```bash
-> docker history ubuntu-with-python:v4
-> # RUN |1 TEXT_EDITOR=vim /bin/sh -c apt-get update ...   ← ¡se ve el valor!
-> ```
-
 ### `RUN`: ejecutar comandos durante la construcción
 
 ```dockerfile
@@ -283,8 +275,6 @@ Desglose del comando:
 | `\` | **Continúa el comando en la línea siguiente.** Solo sirve para que se lea mejor; para Docker es una sola línea |
 
 > 💡 **¿Por qué `update` e `install` en el mismo `RUN`?** Cada `RUN` crea una **capa** nueva en la imagen (ver sección 5). Si estuvieran separados, Docker podría reutilizar una capa vieja de `apt-get update` (caché) e intentar instalar con una lista de paquetes desactualizada. Juntarlos con `&&` es la buena práctica.
-
-> ⚠️ `ubuntu:18.04` ya no recibe actualizaciones (fin de soporte). Para aprender está bien; para proyectos reales usa una versión actual, como `ubuntu:24.04`.
 
 ### `COPY`: copiar archivos de tu PC a la imagen
 
@@ -323,37 +313,11 @@ COPY docs/ /app/docs/
 COPY . .
 ```
 
-> ⚠️ **COPY ≠ volumen.** `COPY` hace una **foto** de los archivos **en el momento del build**. Si después editas `main.py` en tu PC, la imagen **no se entera**: tienes que volver a ejecutar `docker build`. En cambio, un volumen (`-v`, [módulo 06](06-volumenes.md)) refleja los cambios **al instante**.
->
-> | | `COPY` (Dockerfile) | `-v` (volumen / bind mount) |
-> |---|---|---|
-> | ¿Cuándo? | Al **construir** la imagen | Al **ejecutar** el contenedor |
-> | Los archivos quedan... | **Dentro de la imagen** (viajan con ella) | **Fuera**, en tu PC o en un volumen |
-> | Si edito el archivo en mi PC | Hay que reconstruir | Se ve al momento |
-> | Uso típico | Empaquetar la app para distribuirla | Desarrollo y datos persistentes |
+> ⚠️ `COPY` hace una **foto** de los archivos **en el momento del build**. Si después editas `main.py` en tu PC, la imagen **no se entera**: tienes que volver a ejecutar `docker build`.
 
 > ⚠️ **Solo puedes copiar archivos que estén dentro del contexto.** `COPY ../otro-proyecto /app` falla, porque Docker no puede salir de la carpeta que le diste con el `.` de `docker build`.
 
-#### `.dockerignore`: lo que NO quieres copiar
-
-`COPY . /app` copia **todo**, incluida la carpeta `.git`, los apuntes `docs/`, etc. Compruébalo:
-
-```bash
-docker run --rm ubuntu-with-python:v4 ls -a
-# .  ..  .git  .gitignore  CHEATSHEET.md  Dockerfile  README.md  docs  main.py  nginx-pod.yml
-```
-
-Para excluir archivos, crea un archivo llamado **`.dockerignore`** junto al Dockerfile. Funciona igual que `.gitignore`:
-
-```
-# .dockerignore
-.git
-docs/
-*.md
-*.env
-```
-
-> 💡 Así la imagen pesa menos y no metes por accidente archivos privados, como contraseñas en un `.env`.
+> 💡 `COPY . /app` copia **todo** lo de la carpeta, incluida `.git` y los apuntes `docs/`. Si algún día quieres excluir archivos, existe el archivo `.dockerignore` (funciona como `.gitignore`).
 
 ### `WORKDIR`: la carpeta de trabajo
 
@@ -480,16 +444,6 @@ nginx -g "daemon off;" ls -al
 
 nginx no entiende la opción `ls`, da error y el contenedor se detiene (`Exited (1)`).
 
-En cambio, si le pasas **opciones que nginx sí entiende**, funcionan. Por ejemplo, `-T` comprueba la configuración de nginx:
-
-```bash
-docker run --rm ubuntu-with-python:v6 -T
-# → se ejecuta: nginx -g "daemon off;" -T
-# nginx: configuration file /etc/nginx/nginx.conf test is successful
-```
-
-> 💡 Así, la imagen se comporta **como si fuera el propio programa**: `docker run mi-imagen OPCIONES` ≈ `nginx OPCIONES`.
-
 #### ⚠️ "No se puede sobrescribir"... casi
 
 El comentario del Dockerfile dice que `ENTRYPOINT` no se puede sobrescribir. Es verdad **con los argumentos normales**, pero sí se puede reemplazar a propósito con el flag **`--entrypoint`**:
@@ -504,12 +458,6 @@ docker run --rm --entrypoint ls ubuntu-with-python:v6 -al
 # Entrar con bash a una imagen que tiene ENTRYPOINT
 docker run -it --entrypoint bash ubuntu-with-python:v6
 ```
-
-> 💡 La forma más simple de "mirar dentro" de un contenedor con `ENTRYPOINT` que **ya está corriendo** es `docker exec`, que no se ve afectado ni por `CMD` ni por `ENTRYPOINT`:
-> ```bash
-> docker run -d -p 8080:80 --name web-v6 ubuntu-with-python:v6
-> docker exec -it web-v6 bash
-> ```
 
 ### `CMD` vs `ENTRYPOINT` (comparación)
 
@@ -537,30 +485,6 @@ Resultado:   lista los archivos y termina            nginx: invalid option: "ls"
 > - ¿Quieres que el usuario pueda ejecutar fácilmente **otro comando**? → `CMD`.
 > - ¿La imagen debe ejecutar **siempre el mismo programa** y solo cambian sus opciones? → `ENTRYPOINT`.
 
-#### Combinarlos: `ENTRYPOINT` + `CMD`
-
-Cuando están los dos, **`ENTRYPOINT` es el programa** y **`CMD` son sus argumentos por defecto**, que puedes cambiar:
-
-```dockerfile
-ENTRYPOINT ["echo", "Hola"]
-CMD ["mundo"]
-```
-
-```bash
-docker run --rm mi-imagen           # Hola mundo    (ENTRYPOINT + CMD)
-docker run --rm mi-imagen Docker    # Hola Docker   ("Docker" reemplaza al CMD)
-```
-
-Aplicado a nuestro nginx, la versión más flexible sería:
-
-```dockerfile
-ENTRYPOINT ["nginx"]
-CMD ["-g", "daemon off;"]
-```
-
-- `docker run imagen` → `nginx -g "daemon off;"` (arranca el servidor)
-- `docker run imagen -T` → `nginx -T` (comprueba la configuración)
-
 ### Forma *exec* `["..."]` vs forma *shell*
 
 `CMD` y `ENTRYPOINT` se pueden escribir de dos maneras:
@@ -580,13 +504,6 @@ CMD nginx -g "daemon off;"
 | Con `ENTRYPOINT` | Recibe los argumentos de `docker run` | ❌ **Ignora** los argumentos de `docker run` |
 | ¿Cuál usar? | ✅ Casi siempre | Solo si necesitas cosas del shell (`$VAR`, `&&`, `|`) |
 
-Lo comprobé con dos imágenes de prueba:
-
-| Dockerfile (con `ENV NOMBRE=curso`) | Salida de `docker run` |
-|-------------------------------------|------------------------|
-| `CMD echo "shell: $NOMBRE"` | `shell: curso` |
-| `CMD ["echo", "exec: $NOMBRE"]` | `exec: $NOMBRE` ← ¡sin sustituir! |
-
 > ⚠️ En la forma exec hay que usar **comillas dobles** `"`. Con comillas simples `'` Docker no la reconoce como lista JSON y la trata como forma shell.
 
 ---
@@ -605,7 +522,7 @@ docker build -t ubuntu-with-python .
 
 > ⚠️ **¡No olvides el punto `.` final!** Es obligatorio. Por eso hay que ejecutar el comando **desde la carpeta donde está el Dockerfile**.
 
-> 💡 Si el Dockerfile tiene otro nombre o está en otra carpeta: `docker build -t nombre -f ruta/MiDockerfile .`
+> 💡 Si el Dockerfile tiene otro nombre, se indica con `-f` (lo vemos en el [módulo 09](09-dockerizar-script-python.md)).
 
 ### Construir con versión y `--build-arg`
 
@@ -688,18 +605,6 @@ Docker ejecuta las instrucciones una a una y muestra el progreso:
 ```
 
 > 💡 `ENV` y `ARG` no aparecen como pasos numerados porque no crean archivos: solo guardan configuración.
-
-### Comprobar que la imagen existe
-
-```bash
-docker images
-```
-
-```
-REPOSITORY           TAG       IMAGE ID       CREATED          SIZE
-ubuntu-with-python   v4        94def44d15c8   10 seconds ago   ...
-ubuntu               18.04     ...            ...              ...
-```
 
 ---
 
@@ -791,12 +696,6 @@ docker run --rm --entrypoint python3 ubuntu-with-python:v6 main.py
 ```
 
 > 💡 **Recuerda:** si editas `main.py`, **reconstruye** la imagen (`docker build -t ubuntu-with-python .`) y crea un contenedor nuevo para ver el cambio.
->
-> Mientras desarrollas, puedes "tapar" la carpeta copiada con un bind mount de tu PC. Así ves los cambios sin reconstruir:
-> ```bash
-> docker run --rm -v "$(pwd)":/app ubuntu-with-python:v4 python3 main.py
-> ```
-> El volumen montado en `/app` **oculta** lo que `COPY` metió en esa carpeta y muestra tus archivos actuales.
 
 ---
 
@@ -830,10 +729,6 @@ docker exec -it web-v6 bash                                       # entrar a mir
 | `ENTRYPOINT ["prog", "arg"]` | Programa **fijo** al arrancar. Lo de después de la imagen **se añade como argumentos**; se cambia con `--entrypoint` |
 | `# texto` | Comentario |
 
-Archivo relacionado: **`.dockerignore`**, la lista de archivos que `COPY` debe ignorar.
-
-> 🚧 *Este módulo se ampliará a medida que avance el curso (nuevas instrucciones del Dockerfile).*
-
 ---
 
 ## ✅ Resumen
@@ -841,14 +736,11 @@ Archivo relacionado: **`.dockerignore`**, la lista de archivos que `COPY` debe i
 - `Dockerfile` = receta. `docker build` = construir la imagen. `docker run` = crear contenedores con ella.
 - `FROM` elige la base; `RUN` instala o configura cosas dentro de la imagen.
 - `ENV` = variable que **se queda** en la imagen y en los contenedores. `ARG` = variable **solo del build**, que cambias con `--build-arg`. Las dos se usan con `$NOMBRE`.
-- No pongas contraseñas en `ARG`: se ven en `docker history`.
 - Etiqueta tus versiones (`-t imagen:v4`). `latest` **no** es "la más nueva", solo la etiqueta por defecto.
 - `RUN` se ejecuta al **construir**; `CMD` y `ENTRYPOINT`, al **arrancar** el contenedor (son su proceso principal).
 - `docker run IMAGEN ls -al`: con `CMD` → se ejecuta `ls -al` (**reemplaza**); con `ENTRYPOINT` → `nginx ... ls -al` (**se añade**). `ENTRYPOINT` se cambia con `--entrypoint`.
-- `ENTRYPOINT` + `CMD` juntos: programa fijo + argumentos por defecto.
 - Usa la forma exec `["prog", "arg"]`, con comillas dobles. Un servicio debe quedarse en **primer plano** (`daemon off;`) o el contenedor se apaga.
 - `COPY . /app` mete tus archivos en la imagen; es una **foto en el momento del build**, así que si los cambias hay que reconstruir.
 - `WORKDIR /app` es un `cd` permanente: el contenedor arranca ahí.
-- `.dockerignore` evita copiar lo que no hace falta (`.git`, `.env`...).
 - `docker build -t nombre .` → **`-t`** pone el nombre, **`.`** es la carpeta de contexto.
 - Cada instrucción es una capa con caché: pon lo que **cambia poco** (`RUN install`) **antes** de lo que **cambia mucho** (`COPY`).

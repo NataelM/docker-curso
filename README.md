@@ -16,10 +16,10 @@ Si llevas mucho tiempo sin tocar Docker, empieza por la sección [¿Vuelves desp
 | 05 | [Variables de entorno](docs/05-variables-de-entorno.md) | `-e`, ejemplo con MySQL |
 | 06 | [Volúmenes](docs/06-volumenes.md) | Persistir y compartir datos, `docker volume`, bind mounts |
 | 07 | [Redes](docs/07-redes.md) | `docker network`, drivers `bridge`, `host`, `none` |
-| 08 | [Imágenes y Dockerfile](docs/08-imagenes-y-dockerfile.md) | Crear tu primera imagen: `FROM`, `ENV`, `ARG`, `RUN`, `COPY`, `WORKDIR`, `.dockerignore`, `CMD` vs `ENTRYPOINT`, `docker build` y `--build-arg`, etiquetas de versión, capas y caché |
-| 09 | [Dockerizar un script de Python](docs/09-dockerizar-script-python.md) | `docker build -f`, varios Dockerfiles, `entrypoint.sh`, `chmod +x`, shebang, contenedores de tarea vs servicio |
+| 08 | [Imágenes y Dockerfile](docs/08-imagenes-y-dockerfile.md) | Crear tu primera imagen: `FROM`, `ENV`, `ARG`, `RUN`, `COPY`, `WORKDIR`, `CMD` vs `ENTRYPOINT`, `docker build` y `--build-arg`, etiquetas de versión, capas y caché |
+| 09 | [Dockerizar un script de Python](docs/09-dockerizar-script-python.md) | `docker build -f`, varios Dockerfiles, `entrypoint.sh`, `chmod +x`, contenedores de tarea vs servicio |
 | 10 | [Docker Compose](docs/10-docker-compose.md) | `docker-compose.yml`, YAML, `services`, `image`, `container_name`, `tty`, `docker compose up/ps/exec/logs/down`, red y DNS automáticos, `ports`, `networks` y redes `external` |
-| 11 | [Volúmenes en Docker Compose](docs/11-volumenes-en-docker-compose.md) | Bind mounts (`./archivo:/ruta`) vs volúmenes con nombre, declarar `volumes:`, qué borra `down` vs `down -v`, volúmenes anónimos, MySQL con `environment` y `.env` |
+| 11 | [Volúmenes en Docker Compose](docs/11-volumenes-en-docker-compose.md) | Volúmenes administrados por ti (bind mounts) vs por Docker, declarar `volumes:`, qué borra `down` vs `down -v`, volúmenes anónimos |
 
 📄 **[CHEATSHEET.md](CHEATSHEET.md)**: todos los comandos del curso en una sola página.
 
