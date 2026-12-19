@@ -205,6 +205,7 @@ networks:
 | `--name` | `container_name:` |
 | `-p 8080:80` | `ports: ["8080:80"]` |
 | `-v` | `volumes:` |
+| `-e VAR=valor` | `environment: ["VAR=valor"]` |
 | `-t` / `-i` | `tty: true` / `stdin_open: true` |
 | `--network red` | `networks: [red]` en el servicio + `networks:` en la raíz |
 
@@ -237,6 +238,25 @@ docker run --rm -v VOLUMEN:/datos:ro alpine ls -A /datos   # mirar dentro de un 
 docker volume rm ID                                        # borrar un volumen anónimo huérfano
 ```
 
+### 🔐 Variables de entorno en Compose ([módulo 12](docs/12-variables-de-entorno-en-docker-compose.md))
+
+```yaml
+services:
+  mysql:
+    environment:                                   # = los -e de docker run
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}   # ${...} se rellena con el .env
+```
+
+```bash
+# .env (junto al docker-compose.yml, en .gitignore)
+MYSQL_ROOT_PASSWORD=tu_contraseña
+
+docker compose config                            # ver el YAML con los ${...} ya sustituidos
+docker exec mysql printenv MYSQL_ROOT_PASSWORD   # ver la variable dentro del contenedor
+```
+
+> 💡 Al contenedor solo llega lo que pones en `environment:`, no todo el `.env`. MySQL usa la contraseña **solo la primera vez** (con el volumen vacío); cambiarla después en el `.env` no cambia la de MySQL.
+
 ---
 
 ## ⚠️ Errores comunes
@@ -268,5 +288,7 @@ docker volume rm ID                                        # borrar un volumen a
 | `network X declared as external, but could not be found` | `external: true` y la red no existe | `docker network create X` |
 | Un servicio no encuentra a otro por nombre | Están en redes distintas (`networks:` lo sacó de `default`) | Añade `- default` o una red común |
 | `refers to undefined volume X` | Volumen usado pero no declarado en la raíz | `volumes: X:` al final del archivo |
+| `The "X" variable is not set. Defaulting to a blank string.` | Compose no encuentra `X` en el `.env` | `.env` junto al `docker-compose.yml`, nombre idéntico |
+| `Access denied for user 'root'` tras cambiar el `.env` | MySQL guardó la contraseña antigua en el volumen | Usa la antigua (o `down -v`, perdiendo los datos) |
 | `external volume "X" not found` | `external: true` y el volumen no existe | `docker volume create X` |
 | Carpeta vacía de root con nombre de archivo en el proyecto | Ruta del bind mount mal escrita | Corrige la ruta; `sudo rm -r` la carpeta |

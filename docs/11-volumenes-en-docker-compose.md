@@ -1,6 +1,6 @@
 # 11 · Volúmenes en Docker Compose
 
-[⬅ Anterior: Docker Compose](10-docker-compose.md) · [Índice](../README.md)
+[⬅ Anterior: Docker Compose](10-docker-compose.md) · [Índice](../README.md) · [Siguiente: Variables de entorno en Docker Compose ➡](12-variables-de-entorno-en-docker-compose.md)
 
 ---
 
@@ -122,7 +122,7 @@ docker run -d --name mysql -p 3312:3306 -v docker-curso_db-data:/var/lib/mysql m
 
 ---
 
-> 📝 **Nota:** el servicio `mysql` se apaga nada más arrancar (`Exited (1)`), porque la imagen de MySQL necesita la variable `MYSQL_ROOT_PASSWORD` ([módulo 05](05-variables-de-entorno.md)). Por eso, de momento, el volumen `docker-curso_db-data` existe pero **está vacío**. Esto no afecta a lo que se ve en esta lección.
+> 📝 **Nota:** el servicio `mysql` se apaga nada más arrancar (`Exited (1)`), porque la imagen de MySQL necesita la variable `MYSQL_ROOT_PASSWORD` ([módulo 05](05-variables-de-entorno.md)). Por eso, de momento, el volumen `docker-curso_db-data` existe pero **está vacío**. Esto no afecta a lo que se ve en esta lección; se resuelve en el [módulo 12](12-variables-de-entorno-en-docker-compose.md).
 
 ---
 

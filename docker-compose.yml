@@ -46,6 +46,18 @@ services:
     # en este caso el volumen se llama "db-data" que fue establecido en el bloque de volumes, y se va a crear un volumen llamado "db-data" en docker
     volumes:
       - "db-data:/var/lib/mysql"
+    # environment = variables de entorno para el contenedor
+    # el servicio de mysql necesita una variable de entorno para arrancar el 
+    # servicio, es por eso que cuando se hace el 
+    # docker compose up -d, y luego docker compose ps, no vemos el 
+    # contenedor de mysql corriendo, porque no tiene 
+    # la variable de entorno necesaria para arrancar el servicio
+    environment:
+      # poner la variable de entorno en el archivo .env(vive en el mismo directorio hay que crear el archivo) y 
+      # luego llamarla con ${NOMBRE_VARIABLE} es una buena práctica, 
+      # porque así no se expone la contraseña en el 
+      # archivo docker-compose.yml
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
 
 volumes:
   # aqui van los nombres de los volúmenes que se van a utilizar
