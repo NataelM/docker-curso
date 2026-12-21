@@ -257,6 +257,42 @@ docker exec mysql printenv MYSQL_ROOT_PASSWORD   # ver la variable dentro del co
 
 > 💡 Al contenedor solo llega lo que pones en `environment:`, no todo el `.env`. MySQL usa la contraseña **solo la primera vez** (con el volumen vacío); cambiarla después en el `.env` no cambia la de MySQL.
 
+### 🧱 Stack: Python + MySQL + phpMyAdmin ([módulo 13](docs/13-stack-python-mysql-phpmyadmin.md))
+
+```yaml
+services:
+  python:
+    image: python
+    tty: true                 # mantiene vivo python3
+    volumes:
+      - ".:/scripts"          # . = carpeta del docker-compose.yml (no donde estés en la terminal)
+  phpadmin:
+    image: phpmyadmin:latest
+    depends_on:
+      - mysql                 # arranca mysql ANTES (no espera a que esté listo)
+    ports:
+      - "8085:80"             # http://localhost:8085  (usuario root + contraseña del .env)
+    environment:
+      - PMA_HOST=mysql        # nombre del SERVICIO
+      - PMA_PORT=3306         # puerto del CONTENEDOR, no el 3312
+```
+
+```bash
+docker compose exec python python3 /scripts/main.py   # ejecutar un script de tu carpeta
+docker compose up -d --remove-orphans                 # borrar contenedores de servicios que quitaste del archivo
+uname -m                                              # tu procesador (aarch64 = linux/arm64/v8), para platform:
+```
+
+| | `Dockerfile` | `docker-compose.yml` |
+|---|---|---|
+| Describe | Cómo **fabricar una imagen** | Qué **contenedores** crear y cómo conectarlos |
+| Produce | Una imagen | Contenedores + red + volúmenes |
+| Comando | `docker build -t nombre .` | `docker compose up -d` |
+| Actúa | Al construir | Al arrancar |
+| Variables | `ENV` (dentro de la imagen) | `environment:` (al crear el contenedor) |
+| Archivos | `COPY` (foto al construir) | `volumes:` bind (en vivo) |
+
+
 ---
 
 ## ⚠️ Errores comunes
@@ -289,6 +325,9 @@ docker exec mysql printenv MYSQL_ROOT_PASSWORD   # ver la variable dentro del co
 | Un servicio no encuentra a otro por nombre | Están en redes distintas (`networks:` lo sacó de `default`) | Añade `- default` o una red común |
 | `refers to undefined volume X` | Volumen usado pero no declarado en la raíz | `volumes: X:` al final del archivo |
 | `The "X" variable is not set. Defaulting to a blank string.` | Compose no encuentra `X` en el `.env` | `.env` junto al `docker-compose.yml`, nombre idéntico |
+| `Found orphan containers (...)` | Quitaste servicios del archivo; sus contenedores siguen | `docker compose up -d --remove-orphans` |
+| phpMyAdmin no conecta a MySQL | `PMA_HOST=localhost` o `PMA_PORT=3312` | `PMA_HOST=mysql`, `PMA_PORT=3306` |
+| `exec format error` al arrancar una imagen | `platform` de otro procesador | Quita `platform` o pon el tuyo (`uname -m`) |
 | `Access denied for user 'root'` tras cambiar el `.env` | MySQL guardó la contraseña antigua en el volumen | Usa la antigua (o `down -v`, perdiendo los datos) |
 | `external volume "X" not found` | `external: true` y el volumen no existe | `docker volume create X` |
 | Carpeta vacía de root con nombre de archivo en el proyecto | Ruta del bind mount mal escrita | Corrige la ruta; `sudo rm -r` la carpeta |

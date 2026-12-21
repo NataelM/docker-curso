@@ -35,6 +35,8 @@ docker compose down       # lo borra todo
 
 > 💡 El archivo **es documentación**: cualquiera que lo lea sabe qué contenedores tiene el proyecto y cómo están configurados. Además se puede subir a Git.
 
+> 💡 **¿Y el `Dockerfile`?** No es lo mismo: el `Dockerfile` **fabrica una imagen**; el `docker-compose.yml` **crea contenedores** a partir de imágenes. La comparación completa está en el [módulo 13](13-stack-python-mysql-phpmyadmin.md#8-docker-compose-vs-dockerfile).
+
 ---
 
 ## 2. El formato YAML (lo mínimo)

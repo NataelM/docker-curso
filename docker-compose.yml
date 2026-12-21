@@ -1,31 +1,21 @@
 services:
-  # El nombre del servicio es ubuntu y es asignado por el usuario
-  ubuntu:
-    # La imagen que se va a utilizar para crear el contenedor
-    image: ubuntu:latest
-    # El nombre que se le va a dar al contenedor (reemplaza el nombre cuando hacemos docker run -dit --name nombre_container ubuntu:latest)
-    container_name: ubuntu
-    # generar una terminal interactiva para el contenedor
+  # El nombre del servicio es python y es asignado por el usuario
+  python:
+    # image = imagen que se va a usar para crear el contenedor
+    # en este caso se va a usar la imagen de python, que es una imagen oficial de docker
+    image: python
+    # tty = true, significa que el contenedor va a tener un terminal interactivo, 
+    # es decir, que se puede entrar al contenedor y ejecutar comandos dentro de él
     tty: true
-    # volumen administrado por mi (archivos propios)
-    # volumes = carpetas compartidas entre el contenedor y la PC, se puede usar para compartir archivos entre el contenedor y la PC
-    # el primer valor es la ruta de la carpeta en la PC, ":" el segundo valor es la ruta de la carpeta en el contenedor
+    # container_name = nombre del contenedor, si no se pone, docker-compose le asigna un nombre aleatorio
+    container_name: python
+    #volumes = carpetas compartidas entre el contenedor y la máquina host
+    # el primer valor es la ruta de la carpeta en la máquina host (en donde estas parado
+    # en la terminal cuando ejecutas el docker compose up -d), ":" el segundo valor es la ruta de la carpeta 
+    # en el contenedor en este caso se va a compartir la carpeta donde estas parado en la terminal con la carpeta 
+    # y se va a crear un volumen llamado "scripts" en el contenedor
     volumes:
-      - "./main.py:/main.py"
-
-  nginx:
-    image: nginx
-    container_name: nginx
-    # ports = puertas de TU PC hacia el contenedor ("HOST:CONTENEDOR")
-    # solo sirven para entrar desde fuera (navegador), NO para hablar entre contenedores
-    ports:
-      - "80:80"
-      - "443:443"
-    networks:
-      # networks = a qué redes se conecta este contenedor (para hablar con otros contenedores)
-      # el nombre de esta red es el que se define en el bloque networks, si no se define una red, docker-compose crea una red por defecto   
-      # en este caso docker-curso es el nombre de la red que se define/usa abajo en el bloque de networks
-      - docker-curso
+      - ".:/scripts"
 
   # se pueden agregar mas sevicios, solo es necesario agregar 
   #un nombre de servicio en la misma identación
@@ -58,6 +48,29 @@ services:
       # porque así no se expone la contraseña en el 
       # archivo docker-compose.yml
       - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+
+  phpadmin:
+    image: phpmyadmin:latest
+    # platform = linux/arm64/v8, significa que el contenedor va a correr 
+    # en la arquitectura arm64, que es la arquitectura de los procesadores 
+    # de apple (M1, M2, etc), si se pone otra arquitectura, el contenedor 
+    # no va a correr
+    platform: linux/arm64/v8
+    container_name: phpmyadmin
+    # depends_on = indica que el servicio de phpmyadmin depende 
+    # del servicio de mysql, es decir, que el servicio de phpmyadmin 
+    # no va a arrancar hasta que el servicio de mysql este corriendo
+    depends_on:
+      - mysql
+    ports:
+      - "8085:80"
+    environment:
+      # poner la variable de entorno en el archivo .env(vive en el mismo directorio hay que crear el archivo) y 
+      # luego llamarla con ${NOMBRE_VARIABLE} es una buena práctica, 
+      # porque así no se expone la contraseña en el 
+      # archivo docker-compose.yml
+      - PMA_HOST=mysql
+      - PMA_PORT=3306
 
 volumes:
   # aqui van los nombres de los volúmenes que se van a utilizar
