@@ -1,6 +1,6 @@
 # 13 · Un stack con Docker Compose: Python + MySQL + phpMyAdmin
 
-[⬅ Anterior: Variables de entorno en Docker Compose](12-variables-de-entorno-en-docker-compose.md) · [Índice](../README.md)
+[⬅ Anterior: Variables de entorno en Docker Compose](12-variables-de-entorno-en-docker-compose.md) · [Índice](../README.md) · [Siguiente: Docker Compose con build ➡](14-compose-con-build.md)
 
 ---
 
@@ -107,6 +107,8 @@ services:
 | `container_name` → "si no se pone, le asigna un nombre aleatorio" | ❌ | No es aleatorio: es `<proyecto>-<servicio>-1`, aquí sería `docker-curso-python-1` ([módulo 10](10-docker-compose.md#nombres-de-los-contenedores)). Los nombres aleatorios (`funny_hugle`...) son los de `docker run` sin `--name`. |
 | `.` = "donde estás parado en la terminal" | ❌ | Las rutas relativas son **desde la carpeta del `docker-compose.yml`**, no desde donde estés. Lo comprobé ejecutando Compose desde `docs/` y desde `/tmp`: en los dos casos `.` fue `/home/jonat/Documents/docker-curso`. |
 | "se va a crear un volumen llamado `scripts`" | ❌ | No se crea ningún volumen (`docker volume ls` no muestra nada nuevo). `/scripts` es **la carpeta dentro del contenedor** donde aparece tu carpeta. Es un bind mount, como `./main.py:/main.py` del [módulo 11](11-volumenes-en-docker-compose.md). |
+| `platform` → "arm64 es la arquitectura de los procesadores de Apple (M1, M2...)" | ⚠️ A medias | También es la de **tu Raspberry Pi** (`uname -m` → `aarch64`). Lo de "con otra arquitectura no va a correr" es correcto (`exec format error`). |
+| `depends_on` → "phpmyadmin no va a arrancar hasta que mysql esté corriendo" | ⚠️ A medias | Espera a que el **contenedor** `mysql` arranque, no a que MySQL esté **listo** para conexiones ([sección 4](#4-depends_on-el-orden-de-arranque)). |
 | Comentario del `.env` en `phpadmin` | ❌ Sobra | Está copiado del servicio `mysql`. `PMA_HOST` y `PMA_PORT` no vienen del `.env` ni son secretos: se escriben directamente. |
 
 > 💡 El servicio se llama **`phpadmin`** y el contenedor **`phpmyadmin`**. En los comandos de Compose va el del **servicio**: `docker compose logs phpadmin`. En los de Docker, el del **contenedor**: `docker logs phpmyadmin`.
@@ -250,7 +252,7 @@ Los dos son archivos de texto que "describen" algo, por eso es fácil confundirl
 
 Todas las imágenes de tu stack (`python`, `mysql`, `phpmyadmin`, `redis`) **también salieron de un Dockerfile**, uno que escribió otra persona y subió a Docker Hub. Tu `docker-compose.yml` solo las **usa** con `image:`.
 
-> 💡 Compose también puede construir una imagen a partir de tu propio Dockerfile, con `build:` en lugar de `image:`.
+> 💡 Compose también puede construir una imagen a partir de tu propio Dockerfile, con `build:` en lugar de `image:` ([módulo 14](14-compose-con-build.md)).
 
 ### Cosas parecidas que no son lo mismo
 

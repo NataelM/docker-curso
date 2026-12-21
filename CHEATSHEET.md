@@ -292,6 +292,31 @@ uname -m                                              # tu procesador (aarch64 =
 | Variables | `ENV` (dentro de la imagen) | `environment:` (al crear el contenedor) |
 | Archivos | `COPY` (foto al construir) | `volumes:` bind (en vivo) |
 
+### 🔨 Compose con `build` ([módulo 14](docs/14-compose-con-build.md))
+
+```yaml
+services:
+  node:
+    build:
+      context: .                    # = el "." de docker build (desde la carpeta del docker-compose.yml)
+      dockerfile: Dockerfile.node   # = -f Dockerfile.node   (si se llama Dockerfile: build: .)
+```
+
+```bash
+docker compose up -d --build     # reconstruir tras cambiar código o Dockerfile (sin --build reutiliza la imagen vieja)
+docker compose build             # solo construir
+docker compose logs node         # salida del contenedor de tarea (Exited (0) es normal)
+```
+
+| Archivo | Mínimo |
+|---------|--------|
+| `Dockerfile.node` | `FROM node:22-slim` + `COPY . /app` + `WORKDIR /app` + `CMD`/`ENTRYPOINT` |
+| `index.js` | `console.log("Hola");` |
+| `package.json` | `{}` (obligatorio si hay `RUN npm install`) |
+| `entrypoint_node.sh` | `#!/bin/sh` + `exec node index.js` (+ `RUN chmod +x`) |
+
+> 💡 Imagen: `<proyecto>-<servicio>` (`docker-curso-node`). Contenedor: `<proyecto>-<servicio>-1`.
+
 
 ---
 
@@ -325,6 +350,9 @@ uname -m                                              # tu procesador (aarch64 =
 | Un servicio no encuentra a otro por nombre | Están en redes distintas (`networks:` lo sacó de `default`) | Añade `- default` o una red común |
 | `refers to undefined volume X` | Volumen usado pero no declarado en la raíz | `volumes: X:` al final del archivo |
 | `The "X" variable is not set. Defaulting to a blank string.` | Compose no encuentra `X` en el `.env` | `.env` junto al `docker-compose.yml`, nombre idéntico |
+| `npm error enoent Could not read package.json` | Falta `package.json` y el Dockerfile hace `npm install` | Créalo (mínimo `{}`) |
+| `exec ./script.sh: exec format error` | Script sin `#!/bin/sh` con `ENTRYPOINT [...]` | Añade `#!/bin/sh` como primera línea |
+| Cambié el código y Compose ejecuta la versión vieja | Reutilizó la imagen ya construida | `docker compose up -d --build` |
 | `Found orphan containers (...)` | Quitaste servicios del archivo; sus contenedores siguen | `docker compose up -d --remove-orphans` |
 | phpMyAdmin no conecta a MySQL | `PMA_HOST=localhost` o `PMA_PORT=3312` | `PMA_HOST=mysql`, `PMA_PORT=3306` |
 | `exec format error` al arrancar una imagen | `platform` de otro procesador | Quita `platform` o pon el tuyo (`uname -m`) |

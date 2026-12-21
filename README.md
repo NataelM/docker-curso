@@ -22,6 +22,7 @@ Si llevas mucho tiempo sin tocar Docker, empieza por la sección [¿Vuelves desp
 | 11 | [Volúmenes en Docker Compose](docs/11-volumenes-en-docker-compose.md) | Volúmenes administrados por ti (bind mounts) vs por Docker, declarar `volumes:`, qué borra `down` vs `down -v`, volúmenes anónimos |
 | 12 | [Variables de entorno en Docker Compose](docs/12-variables-de-entorno-en-docker-compose.md) | `environment:`, archivo `.env` y `${VARIABLE}`, `docker compose config`, la contraseña de MySQL y el volumen |
 | 13 | [Un stack: Python + MySQL + phpMyAdmin](docs/13-stack-python-mysql-phpmyadmin.md) | Qué es un stack, phpMyAdmin con `PMA_HOST`/`PMA_PORT`, `depends_on`, `platform`, carpeta compartida `.:/scripts`, contenedores huérfanos (`--remove-orphans`), **Docker Compose vs Dockerfile** |
+| 14 | [Docker Compose con build](docs/14-compose-con-build.md) | `build:` con `context` y `dockerfile`, imagen propia de Node.js (`Dockerfile.node`, `index.js`, `package.json`, `entrypoint_node.sh`) y lo mínimo de cada archivo, `--build` para reconstruir |
 
 📄 **[CHEATSHEET.md](CHEATSHEET.md)**: todos los comandos del curso en una sola página.
 
@@ -34,11 +35,15 @@ docker-curso/
 ├── README.md          ← estás aquí (índice general)
 ├── CHEATSHEET.md      ← resumen rápido de comandos
 ├── docs/              ← la teoría, un archivo por módulo
-├── docker-compose.yml ← stack python + redis + mysql + phpMyAdmin (módulos 10–13)
+├── docker-compose.yml ← stack node (build) + python + redis + mysql + phpMyAdmin (módulos 10–14)
 ├── .env               ← contraseña de MySQL (módulo 12); está en .gitignore, no se sube
 ├── Dockerfile         ← mi primera imagen: nginx (módulo 08)
 ├── Dockerfile.python  ← imagen que ejecuta main.py (módulo 09)
 ├── entrypoint.sh      ← script de arranque de Dockerfile.python
+├── Dockerfile.node    ← imagen propia de Node.js que construye Compose (módulo 14)
+├── entrypoint_node.sh ← script de arranque de Dockerfile.node
+├── index.js           ← programa de Node.js
+├── package.json       ← ficha del proyecto de Node.js (lo lee npm install)
 └── main.py            ← script de Python
 ```
 

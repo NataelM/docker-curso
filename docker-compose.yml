@@ -1,4 +1,15 @@
 services:
+  node:
+  #build = build, significa que se va a construir la imagen del contenedor a partir de un Dockerfile,
+  # en este caso se va a construir la imagen del contenedor a partir del Dockerfile.node
+    build: 
+      # context(debe ser una carpteta) = ruta del Dockerfile desde el cual se va a crear la imagen, 
+      # en este caso se va a buscar en la raiz "." de la carpeta 
+      # donde te encunetres al momento de ejecutar el docker compose up -d
+      context: .
+      # dockerfile = nombre del Dockerfile, en este caso se va a buscar el archivo Dockerfile.node
+      dockerfile: Dockerfile.node
+
   # El nombre del servicio es python y es asignado por el usuario
   python:
     # image = imagen que se va a usar para crear el contenedor
@@ -18,7 +29,7 @@ services:
       - ".:/scripts"
 
   # se pueden agregar mas sevicios, solo es necesario agregar 
-  #un nombre de servicio en la misma identación
+  #un nombre de servicio en la misma identaciónSS
   redis:
     image: redis
     container_name: redis
