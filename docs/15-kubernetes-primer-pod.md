@@ -1,6 +1,6 @@
 # 15 · Kubernetes: tu primer Pod
 
-[⬅ Anterior: Docker Compose con build](14-compose-con-build.md) · [Índice](../README.md)
+[⬅ Anterior: Docker Compose con build](14-compose-con-build.md) · [Índice](../README.md) · [Siguiente: port-forward y terminal interactiva ➡](16-kubernetes-port-forward-y-exec.md)
 
 ---
 
@@ -18,16 +18,39 @@ sudo kubectl get pods
 
 ---
 
-## 1. ¿Qué es Kubernetes?
+## 1. Dockerfile vs Docker Compose vs Kubernetes
+
+Antes de empezar, las tres herramientas del curso comparadas en los pilares que hemos visto:
+
+| Pilar | `Dockerfile` | Docker Compose | Kubernetes |
+|-------|--------------|----------------|------------|
+| **¿Qué es?** | La receta para fabricar **una imagen** | Un archivo que define **un conjunto de servicios** (contenedores) que trabajan juntos | Un sistema que **organiza y vigila** contenedores en un **clúster** de máquinas |
+| **Archivo** | `Dockerfile`, `Dockerfile.python`, `Dockerfile.node` | `docker-compose.yml` | Manifiesto YAML: `nginx-pod.yml` |
+| **Formato** | Instrucciones: `FROM`, `RUN`, `COPY`, `WORKDIR`, `ENTRYPOINT`... | YAML: `services:`, `image:`, `ports:`, `volumes:`... | YAML: `apiVersion`, `kind`, `metadata`, `spec` |
+| **¿Qué crea?** | **Una imagen** | **Contenedores** (+ red y volúmenes) | **Pods** (con contenedores dentro) |
+| **Unidad** | Imagen | Servicio → contenedor | Pod |
+| **Comando para crear** | `docker build -t nombre .` | `docker compose up -d` | `kubectl apply -f nginx-pod.yml` |
+| **Comando para ver** | `docker images` | `docker compose ps` | `kubectl get pods` |
+| **La imagen...** | La **fabrica** | La **usa** (`image:`) o la **construye** (`build:`) | La **usa** (`image:`) |
+| **Abrir un puerto** | — (se hace al ejecutar) | `ports: - "8080:80"` | `kubectl port-forward` ([módulo 16](16-kubernetes-port-forward-y-exec.md)) |
+| **Terminal interactiva** | — | `docker compose exec servicio bash` | `kubectl exec -it pod -- bash` ([módulo 16](16-kubernetes-port-forward-y-exec.md)) |
+| **¿Dónde corre?** | — (solo fabrica) | En **una** máquina | En **uno o varios nodos** |
+| **¿Quién ejecuta los contenedores?** | — | Docker | En tu Pi, **containerd** (k3s) |
+| **Comando base** | `docker` | `docker compose` | `kubectl` |
+
+```
+ Dockerfile ──docker build──► IMAGEN ─┬─► docker-compose.yml ──up──────► contenedores (una máquina)
+ (receta)                             │   (conjunto de servicios)
+                                      └─► manifiesto de Kubernetes ──apply──► Pods (clúster)
+```
+
+> 💡 **En una frase:** el **Dockerfile** fabrica la imagen; **Compose** levanta varios contenedores juntos en una máquina; **Kubernetes** crea y vigila Pods en un clúster. Kubernetes **no fabrica** imágenes: usa las que ya existen.
+
+---
+
+## 2. ¿Qué es Kubernetes?
 
 **Kubernetes** (abreviado **K8s**) es un sistema que **organiza y vigila contenedores**. Tú le dices *qué* quieres que esté corriendo, y Kubernetes se encarga de crearlo y mantenerlo.
-
-| | Docker | Kubernetes |
-|---|---|---|
-| ¿Qué hace? | Crea y ejecuta contenedores | Organiza contenedores en una o varias máquinas |
-| Unidad mínima | Contenedor | **Pod** |
-| Comando | `docker` / `docker compose` | `kubectl` |
-| Archivo | `docker-compose.yml` | Manifiesto YAML (`nginx-pod.yml`) |
 
 > 💡 **Analogía:** Docker es el **cocinero** que prepara cada plato (contenedor). Kubernetes es el **jefe de cocina**: decide en qué fogón va cada plato y vigila que no falte ninguno.
 
@@ -35,7 +58,7 @@ En tu Raspberry Pi está instalado **k3s**, una versión ligera de Kubernetes. S
 
 ---
 
-## 2. Los conceptos: nodo y Pod
+## 3. Los conceptos: nodo y Pod
 
 | Concepto | Qué es | En tu caso |
 |----------|--------|------------|
@@ -55,7 +78,7 @@ En tu Raspberry Pi está instalado **k3s**, una versión ligera de Kubernetes. S
 
 ---
 
-## 3. Ver los nodos: `kubectl get nodes`
+## 4. Ver los nodos: `kubectl get nodes`
 
 ```bash
 sudo kubectl get nodes
@@ -78,7 +101,7 @@ rpi5   Ready    control-plane   111d   v1.36.4+k3s1
 
 ---
 
-## 4. Tu primer Pod: `nginx-pod.yml`
+## 5. Tu primer Pod: `nginx-pod.yml`
 
 ```yaml
 # apiVersion: v1, está especificando la versión de la API de Kubernetes
@@ -122,7 +145,7 @@ Este tipo de archivo se llama **manifiesto**: describe **qué quieres** que exis
 
 ---
 
-## 5. Crear el Pod: `kubectl apply -f`
+## 6. Crear el Pod: `kubectl apply -f`
 
 ```bash
 sudo kubectl apply -f nginx-pod.yml
@@ -144,7 +167,7 @@ Lo que responde:
 
 ---
 
-## 6. Ver los Pods: `kubectl get pods`
+## 7. Ver los Pods: `kubectl get pods`
 
 ```bash
 sudo kubectl get pods

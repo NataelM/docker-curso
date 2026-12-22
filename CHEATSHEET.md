@@ -326,7 +326,18 @@ sudo kubectl get nodes               # máquinas del clúster (rpi5 → Ready)
 sudo kubectl apply -f nginx-pod.yml  # crear lo que dice el archivo (created / unchanged)
 sudo kubectl get pods                # Pods y su estado (READY 1/1, Running)
 sudo kubectl describe pod NOMBRE     # detalle y eventos de un Pod
+sudo kubectl port-forward nginx-pod 8090:80   # http://localhost:8090 → puerto 80 del Pod (mientras esté abierto; Ctrl+C)
+sudo kubectl exec -it nginx-pod -- bash       # terminal dentro del Pod (el -- es obligatorio; exit para salir)
+sudo kubectl exec nginx-pod -- hostname       # un solo comando, sin -it
 ```
+
+| | `Dockerfile` | Docker Compose | Kubernetes |
+|---|---|---|---|
+| Es... | Receta de **una imagen** | **Conjunto de servicios** | Organiza **Pods** en un clúster |
+| Crear | `docker build -t x .` | `docker compose up -d` | `kubectl apply -f x.yml` |
+| Ver | `docker images` | `docker compose ps` | `kubectl get pods` |
+| Puerto | — | `ports: "8080:80"` | `kubectl port-forward POD 8080:80` |
+| Terminal | — | `docker compose exec SERVICIO bash` | `kubectl exec -it POD -- bash` |
 
 ```yaml
 apiVersion: v1
@@ -373,6 +384,8 @@ spec:
 | `refers to undefined volume X` | Volumen usado pero no declarado en la raíz | `volumes: X:` al final del archivo |
 | `The "X" variable is not set. Defaulting to a blank string.` | Compose no encuentra `X` en el `.env` | `.env` junto al `docker-compose.yml`, nombre idéntico |
 | `error loading config file "/etc/rancher/k3s/k3s.yaml": ... permission denied` | `kubectl` sin `sudo` en k3s | `sudo kubectl ...` |
+| `exec [POD] [COMMAND] is not supported anymore` | Falta `--` en `kubectl exec` | `kubectl exec -it POD -- bash` |
+| `port-forward` no carga desde otro equipo | Solo escucha en `localhost` | Ábrelo desde la propia máquina |
 | `npm error code EJSONPARSE` / `enoent ... package.json` | `package.json` vacío o inexistente | Escribe al menos `{}` |
 | Cambié el código y Compose ejecuta la versión vieja | Reutilizó la imagen ya construida | `docker compose up -d --build` |
 | `Found orphan containers (...)` | Quitaste servicios del archivo; sus contenedores siguen | `docker compose up -d --remove-orphans` |
