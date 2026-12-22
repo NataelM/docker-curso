@@ -23,8 +23,7 @@ Si llevas mucho tiempo sin tocar Docker, empieza por la sección [¿Vuelves desp
 | 12 | [Variables de entorno en Docker Compose](docs/12-variables-de-entorno-en-docker-compose.md) | `environment:`, archivo `.env` y `${VARIABLE}`, `docker compose config`, la contraseña de MySQL y el volumen |
 | 13 | [Un stack: Python + MySQL + phpMyAdmin](docs/13-stack-python-mysql-phpmyadmin.md) | Qué es un stack, phpMyAdmin con `PMA_HOST`/`PMA_PORT`, `depends_on`, `platform`, carpeta compartida `.:/scripts`, contenedores huérfanos (`--remove-orphans`), **Docker Compose vs Dockerfile** |
 | 14 | [Docker Compose con build](docs/14-compose-con-build.md) | `build:` con `context` y `dockerfile`, imagen propia de Node.js (`Dockerfile.node`, `index.js`, `package.json`, `entrypoint_node.sh`) y lo mínimo de cada archivo, `--build` para reconstruir |
-| 15 | [Kubernetes: tu primer Pod](docs/15-kubernetes-primer-pod.md) | **Dockerfile vs Docker Compose vs Kubernetes**, qué es Kubernetes (k3s), nodo y Pod, manifiesto YAML (`apiVersion`, `kind`, `metadata`, `spec`), `kubectl get nodes`, `kubectl apply -f`, `kubectl get pods` |
-| 16 | [Kubernetes: port-forward y terminal interactiva](docs/16-kubernetes-port-forward-y-exec.md) | `kubectl port-forward POD 8090:80`, `kubectl exec -it POD -- bash`, el `--` |
+| 15 | [Kubernetes](docs/15-kubernetes.md) | **Dockerfile vs Docker Compose vs Kubernetes**, qué es Kubernetes (k3s), nodo y Pod, manifiesto YAML (`apiVersion`, `kind`, `metadata`, `spec`), `kubectl get nodes/pods`, `apply -f`, `describe`, `port-forward`, `exec -it POD -- bash`, `delete pod` y `delete -f` |
 
 📄 **[CHEATSHEET.md](CHEATSHEET.md)**: todos los comandos del curso en una sola página.
 

@@ -319,16 +319,18 @@ docker compose logs node         # salida del contenedor de tarea (Exited (0) es
 
 ---
 
-## ☸️ Kubernetes ([módulo 15](docs/15-kubernetes-primer-pod.md))
+## ☸️ Kubernetes ([módulo 15](docs/15-kubernetes.md))
 
 ```bash
 sudo kubectl get nodes               # máquinas del clúster (rpi5 → Ready)
 sudo kubectl apply -f nginx-pod.yml  # crear lo que dice el archivo (created / unchanged)
 sudo kubectl get pods                # Pods y su estado (READY 1/1, Running)
-sudo kubectl describe pod NOMBRE     # detalle y eventos de un Pod
+sudo kubectl describe pods/nginx-pod  # ficha y eventos de un Pod (kubectl describe --help: ejemplos)
 sudo kubectl port-forward nginx-pod 8090:80   # http://localhost:8090 → puerto 80 del Pod (mientras esté abierto; Ctrl+C)
 sudo kubectl exec -it nginx-pod -- bash       # terminal dentro del Pod (el -- es obligatorio; exit para salir)
 sudo kubectl exec nginx-pod -- hostname       # un solo comando, sin -it
+sudo kubectl delete pod nginx-pod-1           # borrar un Pod por nombre
+sudo kubectl delete -f nginx-pod.yml          # borrar lo que dice el archivo (inverso de apply -f)
 ```
 
 | | `Dockerfile` | Docker Compose | Kubernetes |
@@ -338,6 +340,7 @@ sudo kubectl exec nginx-pod -- hostname       # un solo comando, sin -it
 | Ver | `docker images` | `docker compose ps` | `kubectl get pods` |
 | Puerto | — | `ports: "8080:80"` | `kubectl port-forward POD 8080:80` |
 | Terminal | — | `docker compose exec SERVICIO bash` | `kubectl exec -it POD -- bash` |
+| Borrar | `docker rmi` | `docker compose down` | `kubectl delete pod POD` / `delete -f x.yml` |
 
 ```yaml
 apiVersion: v1
