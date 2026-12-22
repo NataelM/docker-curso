@@ -1,8 +1,21 @@
+# apiVersion: v1, está especificando la versión de la API de Kubernetes 
+# que se está utilizando para definir el recurso. 
+# En este caso, se está utilizando la versión "v1" de la API.
 apiVersion: v1
+# directiva kind: define el tipo de recurso que se está creando(utilizando)
 kind: Pod
+# metadata: define la información de metadatos del pod, 
+# como su nombre y etiquetas.
 metadata:
+  # name: especifica el nombre del pod
   name: nginx-pod-1
-spec: 
+# spec: define la especificación del pod, que incluye detalles sobre 
+# los contenedores que se ejecutarán dentro del pod.
+spec:
+  # containers: define la lista de contenedores que se ejecutarán 
+  # dentro del pod.
   containers:
+    # name: especifica el nombre del contenedor
     - name: nginx-pod
+    # image: especifica la imagen del contenedor
       image: nginx

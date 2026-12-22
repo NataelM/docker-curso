@@ -23,6 +23,7 @@ Si llevas mucho tiempo sin tocar Docker, empieza por la sección [¿Vuelves desp
 | 12 | [Variables de entorno en Docker Compose](docs/12-variables-de-entorno-en-docker-compose.md) | `environment:`, archivo `.env` y `${VARIABLE}`, `docker compose config`, la contraseña de MySQL y el volumen |
 | 13 | [Un stack: Python + MySQL + phpMyAdmin](docs/13-stack-python-mysql-phpmyadmin.md) | Qué es un stack, phpMyAdmin con `PMA_HOST`/`PMA_PORT`, `depends_on`, `platform`, carpeta compartida `.:/scripts`, contenedores huérfanos (`--remove-orphans`), **Docker Compose vs Dockerfile** |
 | 14 | [Docker Compose con build](docs/14-compose-con-build.md) | `build:` con `context` y `dockerfile`, imagen propia de Node.js (`Dockerfile.node`, `index.js`, `package.json`, `entrypoint_node.sh`) y lo mínimo de cada archivo, `--build` para reconstruir |
+| 15 | [Kubernetes: tu primer Pod](docs/15-kubernetes-primer-pod.md) | Qué es Kubernetes (k3s), nodo y Pod, manifiesto YAML (`apiVersion`, `kind`, `metadata`, `spec`), `kubectl get nodes`, `kubectl apply -f`, `kubectl get pods` |
 
 📄 **[CHEATSHEET.md](CHEATSHEET.md)**: todos los comandos del curso en una sola página.
 
@@ -44,7 +45,8 @@ docker-curso/
 ├── entrypoint_node.sh ← script de arranque de Dockerfile.node
 ├── index.js           ← programa de Node.js
 ├── package.json       ← ficha del proyecto de Node.js (lo lee npm install)
-└── main.py            ← script de Python
+├── main.py            ← script de Python
+└── nginx-pod.yml      ← mi primer Pod de Kubernetes (módulo 15)
 ```
 
 ---

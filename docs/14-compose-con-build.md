@@ -1,6 +1,6 @@
 # 14 · Docker Compose con `build`: tu propia imagen desde un Dockerfile
 
-[⬅ Anterior: Un stack con Docker Compose](13-stack-python-mysql-phpmyadmin.md) · [Índice](../README.md)
+[⬅ Anterior: Un stack con Docker Compose](13-stack-python-mysql-phpmyadmin.md) · [Índice](../README.md) · [Siguiente: Kubernetes, tu primer Pod ➡](15-kubernetes-primer-pod.md)
 
 ---
 

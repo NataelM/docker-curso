@@ -316,6 +316,30 @@ docker compose logs node         # salida del contenedor de tarea (Exited (0) es
 > 💡 Imagen: `<proyecto>-<servicio>` (`docker-curso-node`). Contenedor: `<proyecto>-<servicio>-1`.
 
 
+
+---
+
+## ☸️ Kubernetes ([módulo 15](docs/15-kubernetes-primer-pod.md))
+
+```bash
+sudo kubectl get nodes               # máquinas del clúster (rpi5 → Ready)
+sudo kubectl apply -f nginx-pod.yml  # crear lo que dice el archivo (created / unchanged)
+sudo kubectl get pods                # Pods y su estado (READY 1/1, Running)
+sudo kubectl describe pod NOMBRE     # detalle y eventos de un Pod
+```
+
+```yaml
+apiVersion: v1
+kind: Pod                 # tipo de recurso
+metadata:
+  name: nginx-pod-1       # nombre del Pod
+spec:
+  containers:
+    - name: nginx-pod     # nombre del contenedor
+      image: nginx
+```
+
+> 💡 **Nodo** = máquina del clúster. **Pod** = unidad mínima de Kubernetes, con uno o varios contenedores. k3s usa containerd: sus contenedores no salen en `docker ps`. `sudo` porque `/etc/rancher/k3s/k3s.yaml` solo lo lee root.
 ---
 
 ## ⚠️ Errores comunes
@@ -348,6 +372,7 @@ docker compose logs node         # salida del contenedor de tarea (Exited (0) es
 | Un servicio no encuentra a otro por nombre | Están en redes distintas (`networks:` lo sacó de `default`) | Añade `- default` o una red común |
 | `refers to undefined volume X` | Volumen usado pero no declarado en la raíz | `volumes: X:` al final del archivo |
 | `The "X" variable is not set. Defaulting to a blank string.` | Compose no encuentra `X` en el `.env` | `.env` junto al `docker-compose.yml`, nombre idéntico |
+| `error loading config file "/etc/rancher/k3s/k3s.yaml": ... permission denied` | `kubectl` sin `sudo` en k3s | `sudo kubectl ...` |
 | `npm error code EJSONPARSE` / `enoent ... package.json` | `package.json` vacío o inexistente | Escribe al menos `{}` |
 | Cambié el código y Compose ejecuta la versión vieja | Reutilizó la imagen ya construida | `docker compose up -d --build` |
 | `Found orphan containers (...)` | Quitaste servicios del archivo; sus contenedores siguen | `docker compose up -d --remove-orphans` |
